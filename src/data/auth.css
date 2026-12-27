@@ -1,0 +1,14 @@
+.fw-auth { display:grid; gap:16px; color:var(--forest); width:min(100%,420px); margin:auto; text-align:left; }
+.fw-auth h2#sign-title { font-size:clamp(30px,5vw,46px); line-height:1.04; margin:0; letter-spacing:-.05em }
+.fw-auth p, .fw-auth small { margin:0; line-height:1.5; color:inherit; font-size:15px }
+.fw-auth form,.fw-auth label { display:grid; gap:10px }
+.fw-auth label,.fw-auth button { font-size:15px; font-weight:750 }
+.fw-auth form input[type=email] { min-width:0; width:100%; border:1px solid #28423152; background:white; padding:12px 16px; border-radius:14px; font:inherit; font-size:16px; color:inherit }
+.fw-auth .fw-auth-google,.fw-auth .fw-auth-primary { display:flex; justify-content:center; align-items:center; gap:10px; min-height:50px; border-radius:99px; padding:10px 18px; background:white; box-shadow:0 0 0 1px #28423152 }
+.fw-auth button:disabled { opacity:.6; cursor:wait }
+.fw-auth .fw-auth-primary { background:var(--lime); box-shadow:none }
+.fw-auth svg { width:22px; height:22px }
+.fw-auth small { font-size:13px; opacity:.85 }
+.fw-auth small[role=alert] { opacity:1; color:#952f10 }
+.fw-auth-links { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-between }
+.fw-auth-links button { text-decoration:underline; text-underline-offset:4px; padding:6px 0 }

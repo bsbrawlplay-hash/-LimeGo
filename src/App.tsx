@@ -7,8 +7,16 @@ import { friendNames, Avatar } from './components/Avatar'
 import { AvailabilityDemo, GuestPlanner } from './planning'
 import { FreeNow } from './sections/FreeNow'
 import { Closing, FAQ, GuestSection, Match } from './sections/Story'
+import { VibeMatch,Roulette,type DiscoveryProps } from './discovery'
+import { cloudReady,AccountAccess } from './app/access'
+import { chooseMode,intent } from './app/context'
 import { useChoreography } from './motion'
 
+const activitiesForGuests=(vibe:boolean):DiscoveryProps=>({
+  onPlan:a=>intent('plan',a.id,vibe),
+  onSave:a=>intent('save',a.id,vibe),
+  onBucket:a=>intent('bucket',a.id,vibe)
+})
 type Overlay = 'planner' | 'sign-in' | null
 
 function SignIn({ close, start }: { close: () => void; start: () => void }) {
@@ -34,24 +42,21 @@ function SignIn({ close, start }: { close: () => void; start: () => void }) {
       }}
     >
       <div>
-        <button className="close" onClick={close} aria-label="Close sign-in preview">
+        <button className="close" onClick={close} aria-label="Close sign-in">
           <XIcon size={22} weight="bold" />
         </button>
-        <div className="portrait-stack">
+        {cloudReady?<AccountAccess guest={start}/>:<><div className="portrait-stack">
           {[1, 0, 3].map((i) => (
             <Avatar key={i} index={i} size={68} />
           ))}
         </div>
-        <h2 id="sign-title">
-          Accounts are
-          <br />
-          coming soon.
-        </h2>
-        <p>
-          Sign-in and saved friend groups are on the way. For now, try planning as a guest. Your draft stays
-          in this browser.
-        </p>
-        <Action onClick={start}>Plan as a guest</Action>
+        <h2 id="sign-title">Ready to go?</h2>
+        <p>Sign-in isn’t configured on this site. Save plans in this browser with a local profile, or explore with a sample crew.</p>
+        <div className="signin-links">
+          <Action onClick={()=>chooseMode('local')}>Open FreeWhen</Action>
+          <button type="button" onClick={start}>Plan as a guest</button>
+          <button type="button" onClick={()=>chooseMode('demo')}>Explore sample crew</button>
+        </div></>}
       </div>
     </dialog>
   )
@@ -89,7 +94,7 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
           <button type="button" className="sign-btn" onClick={() => handle('sign-in')}>
             Sign in
           </button>
-          <Action up dark onClick={() => handle('planner')}>
+          <Action up dark onClick={() => location.assign('/app')}>
             Get started
           </Action>
           <button
@@ -223,6 +228,8 @@ export function App() {
         <Hero open={setOverlay} />
         <FindTime />
         <FreeNow />
+        <VibeMatch {...activitiesForGuests(true)}/>
+        <Roulette {...activitiesForGuests(false)}/>
         <GuestSection start={start} />
         <Match />
         <FAQ />

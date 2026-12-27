@@ -1,7 +1,23 @@
+import {Component,lazy,Suspense,type ReactNode} from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/bricolage-grotesque/standard.css'
 import '@fontsource-variable/plus-jakarta-sans'
 import './styles.css'
-import { App } from './App'
 
-createRoot(document.getElementById('root')!).render(<App />)
+class Recovery extends Component<{children:ReactNode},{failed:boolean}> {
+ state={failed:false}
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+   if(!this.state.failed)return this.props.children
+   return <main className="fw-recovery" role="alert">
+    <img alt="" src="/art/travel.webp" width={220}/>
+    <h1>That page didn’t load.</h1>
+    <p>Try again with browser storage enabled. Your saved plans haven’t been cleared.</p>
+    <button className="action" onClick={()=>location.reload()}>Try again</button>
+    <a href="/">FreeWhen home</a>
+   </main>
+ }
+}
+const Page=location.pathname==='/'?lazy(()=>import('./App').then(m=>({default:m.App}))):lazy(()=>import('./app/Platform'))
+createRoot(document.getElementById('root')!).render(<Recovery><Suspense fallback={<div role="status" className="fw-boot"><img alt="Opening FreeWhen" width={54} height={54} src="/mark.svg"/></div>}><Page/></Suspense></Recovery>)
+

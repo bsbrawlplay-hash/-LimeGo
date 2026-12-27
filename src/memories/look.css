@@ -1,0 +1,19 @@
+.fw-look {
+  position: relative;
+  display: inline-block;
+  aspect-ratio: 10/9;
+  width: 100%;
+  pointer-events: none;
+}
+.fw-look > img,
+.fw-look > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.fw-look > svg {
+  filter: drop-shadow(0 3px 1px #530d1245);
+}

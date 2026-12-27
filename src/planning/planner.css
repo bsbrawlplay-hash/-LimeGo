@@ -455,3 +455,6 @@
     opacity: 1;
   }
 }
+
+
+.fw-app-link {display:inline-block;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;margin-bottom:10px}

@@ -124,7 +124,7 @@ const questions = [
   ],
   [
     'Can I plan without an account?',
-    'Yes. Open a guest room, name your plan and pick some demo friends. You can edit everyone’s hours and confirm a sample plan on this device. Sign-in is coming later.',
+    'Yes. Open a guest room, name your plan and pick some demo friends. You can edit everyone’s hours and confirm a sample plan on this device. Choose Get started for a local profile and your own saved events.',
   ],
   [
     'What can people see about me?',
@@ -132,11 +132,11 @@ const questions = [
   ],
   [
     'How do I share my availability?',
-    'In a guest room, select your times and choose Copy link. It includes a snapshot of that room. Each person edits a separate copy, so share a fresh link after changes. Live updates are planned for a future version.',
+    'In a guest room, select your times and choose Copy link. It includes a snapshot of that room. Each person edits a separate copy, so share a fresh link after changes. For a shared grid on this device, choose Quick rooms in the app.',
   ],
   [
     'What if we’re in different time zones?',
-    'The demo shows the same dates and clock times to everyone. A 6 PM slot stays 6 PM when a link is opened elsewhere. Agree on a time zone with your friends for now. Automatic conversion is planned.',
+    'The demo shows the same dates and clock times to everyone. A 6 PM slot stays 6 PM when a link is opened elsewhere. Agree on a time zone with your friends for now. The app calendar converts availability to your profile time zone.',
   ],
 ]
 export function FAQ() {

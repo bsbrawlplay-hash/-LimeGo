@@ -1,0 +1,393 @@
+.fw-calendar,
+.fw-planner {
+  --fw-muted: #52685c;
+  --fw-soft: #edf0e8;
+  --fw-spring: cubic-bezier(0.22, 1.54, 0.4, 1);
+  --fw-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color: var(--forest);
+  font-family: var(--body);
+  text-align: left;
+  line-height: 1.35;
+}
+.fw-calendar :is(button, input),
+.fw-planner :is(button, input) {
+  font: inherit;
+  color: inherit;
+}
+.fw-calendar button,
+.fw-planner button {
+  border: 0;
+  margin: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fw-calendar button:focus-visible,
+.fw-planner :is(button, input):focus-visible {
+  outline: 3px solid #b73d11;
+  outline-offset: 2px;
+  z-index: 2;
+}
+.fw-calendar button:disabled,
+.fw-planner button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.fw-calendar {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+  padding: clamp(30px, 2.7vw, 44px) clamp(20px, 2.5vw, 40px) clamp(20px, 2vw, 30px);
+  border-radius: clamp(24px, 2.6vw, 40px);
+  background: var(--white);
+  box-shadow:
+    inset 0 0 0 1px #153c2e12,
+    0 3px 0 -1px #e7e6da,
+    0 6px 0 -1px var(--white),
+    0 8px 0 -1px #e8e7da,
+    0 11px 0 -1px var(--white),
+    0 14px 20px -10px #3f381026,
+    0 34px 60px -22px #343f2029;
+}
+.fw-binding {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  display: flex;
+  gap: clamp(12px, 3cqi, 22px);
+  transform: translateY(-47%);
+  pointer-events: none;
+}
+.fw-binding i {
+  position: relative;
+  width: clamp(11px, 2.6cqi, 16px);
+  height: clamp(31px, 7.2cqi, 48px);
+}
+.fw-binding i:nth-child(3) {
+  margin-left: auto;
+}
+.fw-binding i::before,
+.fw-binding i::after {
+  content: '';
+  display: block;
+  position: absolute;
+}
+.fw-binding i::before {
+  bottom: -2px;
+  left: -18%;
+  width: 136%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #422d20;
+  box-shadow: inset 0 -2px 3px #a49882;
+}
+.fw-binding i::after {
+  inset: 0;
+  border-radius: 100px;
+  background: linear-gradient(100deg, #ee501b 3%, #ffab75 29%, var(--orange) 54%, #f75822 85%, #d44814);
+  box-shadow:
+    inset 0 3px 2px #ffdfba99,
+    inset 0 -3px 2px #ab2c0a55,
+    4px 5px 5px #a742141f;
+}
+.fw-week-heading,
+.fw-grid-note,
+.fw-portraits,
+.fw-portrait,
+.fw-portrait > span,
+.fw-reset,
+.fw-result {
+  display: flex;
+  align-items: center;
+}
+.fw-week-heading {
+  justify-content: space-between;
+  margin: 0 0 clamp(12px, 3.5cqi, 24px);
+  gap: 8px;
+}
+.fw-caption {
+  display: block;
+  color: var(--fw-muted);
+  font-weight: 800;
+  font-size: clamp(10px, 2.15cqi, 12px);
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+}
+.fw-week-heading h3 {
+  color: var(--forest);
+  font: 800 clamp(24px, 6.1cqi, 40px) / 1.04 var(--display);
+  letter-spacing: -0.023em;
+  margin: 4px 0 0;
+}
+.fw-portraits {
+  flex-shrink: 0;
+}
+.fw-portrait {
+  background: var(--white);
+  box-shadow: 0 0 0 3px var(--white);
+  width: clamp(33px, 9cqi, 52px);
+  height: clamp(33px, 9cqi, 52px);
+  border-radius: 50%;
+}
+.fw-portrait + .fw-portrait {
+  margin-left: clamp(-12px, -2.3cqi, -7px);
+}
+.fw-portrait > svg,
+.fw-portrait > span {
+  width: 100%;
+  height: 100%;
+}
+.fw-portrait > span {
+  padding-right: 16%;
+  justify-content: center;
+  background: var(--lime);
+  font-size: clamp(11px, 2.5cqi, 14px);
+  font-weight: 800;
+  letter-spacing: -0.023em;
+  border-radius: inherit;
+}
+.fw-week {
+  display: grid;
+  grid-template-columns: clamp(37px, 9cqi, 54px) repeat(7, minmax(0, 1fr));
+  grid-template-rows: auto repeat(6, var(--fw-height, clamp(30px, 6.7cqi, 40px)));
+  gap: clamp(4px, 1.25cqi, 8px);
+  user-select: none;
+  -webkit-user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.fw-day,
+.fw-hour,
+.fw-grid-note {
+  font-size: clamp(11px, 2.5cqi, 14px);
+  font-weight: 650;
+  color: var(--fw-muted);
+  letter-spacing: -0.015em;
+}
+.fw-hour {
+  align-self: center;
+}
+.fw-day {
+  text-align: center;
+  padding-bottom: 4px;
+}
+.fw-day strong {
+  display: block;
+  color: var(--forest);
+  font: 750 clamp(16px, 3.5cqi, 21px) / 1.15 var(--display);
+  margin-top: 3px;
+}
+.fw-week button.fw-cell {
+  display: grid;
+  place-items: center;
+  border-radius: clamp(6px, 1.65cqi, 11px);
+  color: var(--forest);
+  touch-action: none;
+  transition:
+    background 0.18s,
+    transform 0.22s var(--fw-spring),
+    box-shadow 0.18s;
+}
+.fw-week button.fw-cell[data-heat='4'] {
+  color: var(--lime);
+}
+.fw-week button.fw-cell:is(:hover, :focus-visible) {
+  transform: translateY(-1px) scale(1.03);
+  box-shadow: inset 0 0 0 2px var(--forest);
+}
+.fw-week button.fw-cell:active {
+  transform: scale(0.93);
+}
+.fw-week button.fw-cell[aria-pressed='true'] {
+  animation: fw-pick 0.33s var(--fw-ease);
+}
+.fw-cell svg {
+  pointer-events: none;
+  animation: fw-check 0.32s var(--fw-spring);
+}
+.fw-week .fw-cell[data-heat='0'],
+.fw-ramp [data-heat='0'] {
+  background: var(--fw-soft);
+}
+.fw-week .fw-cell[data-heat='1'],
+.fw-ramp [data-heat='1'] {
+  background: #e1f6bd;
+}
+.fw-week .fw-cell[data-heat='2'],
+.fw-ramp [data-heat='2'] {
+  background: #bbee8b;
+}
+.fw-week .fw-cell[data-heat='3'],
+.fw-ramp [data-heat='3'] {
+  background: #64d692;
+}
+.fw-week .fw-cell[data-heat='4'],
+.fw-ramp [data-heat='4'] {
+  background: var(--forest);
+}
+.fw-grid-note {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: clamp(11px, 2.3cqi, 13px);
+  margin-block: clamp(10px, 3cqi, 18px) clamp(14px, 4cqi, 26px);
+}
+.fw-grid-note > span,
+.fw-ramp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.fw-ramp {
+  gap: 3px;
+}
+.fw-ramp i {
+  display: block;
+  width: clamp(9px, 2.35cqi, 14px);
+  aspect-ratio: 1;
+  border-radius: 3px;
+}
+.fw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.fw-result {
+  gap: clamp(9px, 2.4cqi, 16px);
+  background: #f4f2e9;
+  padding: clamp(12px, 3cqi, 20px);
+  border-radius: clamp(17px, 4cqi, 26px);
+  transition: background 0.28s;
+}
+.fw-result[data-all='true'] {
+  background: var(--lime);
+}
+.fw-sunny {
+  display: block;
+  color: var(--orange);
+  width: clamp(37px, 10.5cqi, 60px);
+  flex-shrink: 0;
+  animation: fw-sun-enter 0.45s var(--fw-spring);
+}
+.fw-result strong {
+  display: block;
+  font: 800 clamp(18px, 4.8cqi, 32px) / 1.04 var(--display);
+  letter-spacing: -0.023em;
+  margin-bottom: 4px;
+}
+.fw-result [role='status'] {
+  font-size: clamp(12px, 2.55cqi, 15px);
+  font-weight: 600;
+}
+.fw-calendar button.fw-reset {
+  margin-left: auto;
+  background: #fffdf887;
+  border-radius: 24px;
+  gap: 5px;
+  padding: 11px 15px;
+  font-weight: 750;
+  font-size: 13px;
+  transition:
+    background 0.2s,
+    transform 0.26s var(--fw-spring);
+}
+.fw-calendar button.fw-reset:hover {
+  background: var(--white);
+  transform: translateY(-2px);
+}
+.fw-calendar button.fw-reset:active {
+  transform: scale(0.94);
+}
+.fw-reset svg {
+  transition: transform 0.4s var(--fw-spring);
+}
+.fw-reset:hover svg {
+  transform: rotate(-50deg);
+}
+@container (max-width: 415px) {
+  .fw-calendar button.fw-reset {
+    padding: 10px;
+  }
+  .fw-reset span {
+    display: none;
+  }
+  .fw-week {
+    grid-template-columns: 32px repeat(7, minmax(0, 1fr));
+  }
+}
+@container (max-width: 310px) {
+  .fw-week-heading h3 {
+    font-size: 21px;
+  }
+  .fw-portrait {
+    width: 29px;
+    height: 29px;
+  }
+  .fw-portrait > span {
+    font-size: 10px;
+  }
+  .fw-grid-note > span {
+    gap: 4px;
+  }
+  .fw-grid-note svg {
+    display: none;
+  }
+  .fw-calendar .fw-result {
+    gap: 6px;
+    padding: 10px;
+  }
+  .fw-calendar .fw-sunny {
+    width: 30px;
+  }
+  .fw-calendar button.fw-reset {
+    padding: 8px;
+  }
+}
+@media (max-width: 430px) {
+  .fw-calendar {
+    padding-inline: 14px;
+    padding-bottom: 14px;
+  }
+}
+@keyframes fw-pick {
+  from {
+    transform: scale(0.86);
+  }
+  57% {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes fw-check {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-20deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fw-sun-enter {
+  from {
+    transform: scale(0.6) rotate(-46deg);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fw-calendar *,
+  .fw-planner *,
+  .fw-planner,
+  .fw-planner::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

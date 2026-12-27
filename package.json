@@ -1,0 +1,34 @@
+{
+  "name": "freewhen",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "art": "node scripts/render.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "test": "node --experimental-strip-types --test src/planning/*.test.*"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.2.5",
+    "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
+    "@phosphor-icons/react": "^2.1.10",
+    "@react-three/fiber": "^9.4.0",
+    "three": "~0.181.2",
+    "gsap": "^3.13.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "~0.181.0",
+    "@vitejs/plugin-react": "^5.1.0",
+    "vite": "^7.2.0",
+    "typescript": "~5.9.3",
+    "playwright-core": "^1.56.0"
+  }
+}

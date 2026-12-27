@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { citrusSkin, cushion, surface } from './geometry'
 import { Oval, Tube } from './toy'
+import type { LimyBehavior } from './behavior'
 
 const skin = citrusSkin()
 const fruit = surface(new T.SphereGeometry(1, 112, 84), (p, _u, _v, c) => {
@@ -28,7 +29,13 @@ const leaf = surface(new T.PlaneGeometry(1, 1, 50, 20), (p, u, v, c) => {
 })
 const leafMat = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: 0.39 })
 const stem = new T.MeshStandardMaterial({ color: '#45960e', roughness: 0.45 })
-function Sprout() {
+function Sprout({ state }: { state: Movement }) {
+  const frond = useRef<T.Group>(null!)
+  useFrame(() => {
+    const { time: t, behavior: b } = state
+    frond.current.rotation.z = 0.029 * Math.sin(t * 1.8) - b.leaf * 0.52 - 0.2 * b.sleep + 0.17 * b.dance
+    frond.current.rotation.x = 0.026 * Math.sin(t * 1.31) + b.leaf * 0.29
+  })
   return (
     <group position={[-0.01, 1.64, 0.012]} rotation={[0.21, 0.4, 0.11]}>
       <Tube
@@ -40,7 +47,7 @@ function Sprout() {
         r={[0.132, 0.094, 0.081]}
         material={stem}
       />
-      <group position={[-0.03, 0.21, 0.02]}>
+      <group ref={frond} position={[-0.03, 0.21, 0.02]}>
         <mesh geometry={leaf} material={leafMat} castShadow receiveShadow />
         <Tube
           pts={[
@@ -102,7 +109,12 @@ const gleam = new T.MeshBasicMaterial({
 })
 const speckle = new T.MeshStandardMaterial({ color: '#729907', roughness: 0.54 })
 
-function Shades() {
+function Shades({ state }: { state: Movement }) {
+  const shine = useMemo(() => gleam.clone(), [])
+  useFrame(() => {
+    const s = Math.pow(Math.max(0, Math.sin(state.time * 0.73)), 58)
+    shine.opacity = 0.45 + 0.35 * s + 0.18 * state.behavior.lift
+  })
   return (
     <>
       {[-1, 1].map((s) => (
@@ -111,9 +123,9 @@ function Shades() {
             <mesh castShadow geometry={rim} material={frameMat} />
             <mesh renderOrder={2} geometry={glass} material={glassMat} />
             <group position={[-0.314, 0.252, 0.111]} rotation={[0, 0, -0.6]}>
-              <Oval material={gleam} scale={[0.049, 0.163, 0.017]} castShadow={false} renderOrder={3} />
+              <Oval material={shine} scale={[0.049, 0.163, 0.017]} castShadow={false} renderOrder={3} />
               <Oval
-                material={gleam}
+                material={shine}
                 scale={[0.022, 0.089, 0.015]}
                 position={[0.112, 0.044, 0]}
                 castShadow={false}
@@ -160,9 +172,17 @@ tonguePath.bezierCurveTo(-0.193, -0.145, 0.095, -0.128, 0.225, -0.262)
 tonguePath.bezierCurveTo(0.082, -0.403, -0.138, -0.39, -0.259, -0.235)
 const tongue = cushion(tonguePath, 0.02, 0.012)
 
-export type Movement = { x: number; y: number; time: number; reaction: number; motion: boolean }
+export type Movement = {
+  behavior: LimyBehavior
+  x: number
+  y: number
+  time: number
+  reaction: number
+  motion: boolean
+}
 export function Face({ state }: { state: Movement }) {
   const eyes = useRef<T.Group>(null!)
+  const winking = useRef<T.Group>(null!)
   const mouth = useRef<T.Group>(null!)
   const glasses = useRef<T.Group>(null!)
   const skinMaterial = useMemo(
@@ -176,21 +196,33 @@ export function Face({ state }: { state: Movement }) {
     [],
   )
   useFrame(() => {
-    const { time: t, x, y, reaction } = state
+    const { time: t, x, y, reaction, behavior: b } = state
     const blink = state.motion ? 1 - 0.96 * Math.exp(-(((t % 4.69) - 3.52) ** 2) / 0.006) : 1
     eyes.current.position.set(0.093 * x, 0.229 + 0.062 * y, 1.444)
-    eyes.current.scale.y = blink
-    mouth.current.scale.y = 1 + 0.074 * Math.sin(t * 1.56) + reaction * 0.21
+    eyes.current.scale.y = (1 - b.wink) * blink * (1 - 0.93 * b.sleep) + b.wink
+    winking.current.scale.y = 1 - 0.94 * b.wink
+    mouth.current.scale.y =
+      1 + 0.074 * Math.sin(t * 1.56) + reaction * 0.21 - 0.65 * b.sleep + 0.125 * b.wink
     glasses.current.position.y =
-      0.125 * reaction + 0.099 * Math.pow(Math.max(0, Math.sin(t * 0.58 - 1.37)), 36)
+      0.125 * reaction +
+      0.099 * Math.pow(Math.max(0, Math.sin(t * 0.58 - 1.37)), 36) +
+      0.157 * b.lift +
+      0.119 * b.step -
+      0.064 * b.sleep
+    glasses.current.rotation.z = 0.069 * b.lift
   })
   return (
     <group>
       <mesh geometry={fruit} material={skinMaterial} castShadow receiveShadow />
-      <Sprout />
+      <Sprout state={state} />
       <group ref={eyes}>
         {[-1, 1].map((s) => (
-          <group key={s} position={[s * 0.688, 0, 0]} rotation={[0, s * 0.34, 0]}>
+          <group
+            key={s}
+            ref={s === 1 ? winking : undefined}
+            position={[s * 0.688, 0, 0]}
+            rotation={[0, s * 0.34, 0]}
+          >
             <Oval material={ink} scale={[0.155, 0.251, 0.111]} />
             <Oval
               material={glint}
@@ -208,7 +240,7 @@ export function Face({ state }: { state: Movement }) {
         ))}
       </group>
       <group ref={glasses}>
-        <Shades />
+        <Shades state={state} />
       </group>
       <group ref={mouth} position={[0, -0.554, 1.428]} rotation={[0.288, 0, 0]}>
         <mesh geometry={smile} material={ink} />

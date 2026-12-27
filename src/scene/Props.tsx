@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import type { LimyBehavior } from './behavior'
+import type { Movement } from './Face'
+import { circle, swash, dateDigits } from './day'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -68,25 +72,21 @@ function slab(width: number, height: number, depth: number, radius: number, beve
   return smooth.translate(0, 0, bevel - depth / 2)
 }
 
-function dateStamp() {
+function dateStamp(day: number) {
   return print(768, 480, (c) => {
     c.strokeStyle = '#ff6226'
     c.lineCap = 'round'
     c.lineWidth = 15
-    c.stroke(new Path2D('M475 53C308 35 41 128 37 270C30 520 705 482 727 214C736 94 596 24 404 45'))
+    c.stroke(new Path2D(circle))
     c.lineWidth = 6
-    c.stroke(new Path2D('M142 423C371 511 686 384 728 242'))
-    // Outlined by hand so the stamp is independent of webfont loading.
+    c.stroke(new Path2D(swash))
     c.fillStyle = '#123c29'
-    c.fill(
-      new Path2D(
-        'M163 208C164 144 205 104 271 104C336 104 376 136 376 190Q376 241 321 275L260 314H379V370H165V319L273 237Q304 214 304 192C304 152 235 148 234 208Z',
-      ),
-    )
-    c.fill(
-      new Path2D('M389 271L487 110H583V267H613V319H583V370H514V319H389ZM514 175L457 267H514Z'),
-      'evenodd',
-    )
+    for (const { x, d } of dateDigits(day)) {
+      c.save()
+      c.translate(x, 104)
+      c.fill(new Path2D(d), 'evenodd')
+      c.restore()
+    }
   })
 }
 
@@ -106,9 +106,36 @@ function calendarPages() {
   return batch(layers)
 }
 
-export function Calendar() {
+function Page({ day, behavior }: { day: number; behavior?: LimyBehavior }) {
+  const page = useRef<THREE.Group>(null!)
+  const printLayer = useRef<THREE.Mesh>(null!)
+  const paper = useAsset(() => slab(0.976, 0.584, 0.012, 0.069, 0.005))
+  const stamp = useAsset(() => dateStamp(day))
+  useFrame(() => {
+    if (!behavior) return
+    page.current.rotation.x = -(Math.PI * 0.98 * behavior.page + 0.092 * behavior.pageHover)
+    // The sheet turns away from the viewer over the binding and resets
+    // edge-on as the new page appears beneath it.
+    printLayer.current.visible = behavior.page < 0.93
+  })
+  return (
+    <group ref={page} position={[0, 0.122, 0.099]}>
+      <mesh geometry={paper} position-y={-0.293} castShadow receiveShadow>
+        <meshStandardMaterial color="#f6f9fb" roughness={0.48} />
+      </mesh>
+      <mesh ref={printLayer} position={[0, -0.295, 0.011]}>
+        <planeGeometry args={[0.877, 0.548]} />
+        <meshStandardMaterial map={stamp} transparent depthWrite={false} roughness={0.66} />
+      </mesh>
+    </group>
+  )
+}
+
+export function Calendar({
+  day = new Date().getDate(),
+  behavior,
+}: { day?: number; behavior?: LimyBehavior } = {}) {
   const body = useAsset(calendarPages)
-  const day = useAsset(dateStamp)
   const rings = useAsset(() =>
     batch(
       [-0.266, 0.266].map(
@@ -121,10 +148,7 @@ export function Calendar() {
       <mesh geometry={body} castShadow receiveShadow>
         <meshStandardMaterial vertexColors roughness={0.48} />
       </mesh>
-      <mesh position={[0, -0.173, 0.098]}>
-        <planeGeometry args={[0.877, 0.548]} />
-        <meshStandardMaterial map={day} transparent depthWrite={false} roughness={0.66} />
-      </mesh>
+      <Page key={day} day={day} behavior={behavior} />
       <mesh geometry={rings} castShadow>
         <meshStandardMaterial vertexColors metalness={0.72} roughness={0.23} />
       </mesh>
@@ -179,10 +203,24 @@ function starCushion() {
 }
 
 const starShape = starCushion()
-export function Star() {
+export function Star({ behavior }: { behavior?: LimyBehavior } = {}) {
+  const shine = useRef<THREE.MeshPhysicalMaterial>(null!)
+  useFrame(() => {
+    if (!behavior) return
+    shine.current.emissiveIntensity =
+      behavior.starHover * 0.28 + Math.max(0, 1 - (performance.now() - behavior.starAt) / 410) * 0.62
+  })
   return (
     <mesh geometry={starShape} castShadow>
-      <meshPhysicalMaterial color="#ffbf0a" roughness={0.32} clearcoat={0.25} clearcoatRoughness={0.18} />
+      <meshPhysicalMaterial
+        ref={shine}
+        emissive="#ffbc00"
+        emissiveIntensity={0}
+        color="#ffbf0a"
+        roughness={0.32}
+        clearcoat={0.25}
+        clearcoatRoughness={0.18}
+      />
     </mesh>
   )
 }
@@ -373,11 +411,35 @@ function condensation() {
   return batch(parts)
 }
 
-export function Drink() {
+export function Drink({ state }: { state?: Movement } = {}) {
+  const canopy = useRef<THREE.Mesh>(null!)
+  const iceLayer = useRef<THREE.Mesh>(null!)
+  useFrame(() => {
+    if (!state) return
+    const { time: t, behavior: b } = state
+    const click = (performance.now() - b.drinkAt) / 1000
+    const pulse = click < 1 ? Math.sin(click * 20) * Math.exp(-4 * click) : 0
+    const ripple = 0.011 * Math.sin(1.8 * t) + b.drinkHover * 0.029 * Math.sin(5.3 * t) + pulse * 0.138
+    canopy.current.rotation.z = -0.26 + ripple * 1.65
+    canopy.current.rotation.y = 0.1 + 0.086 * Math.sin(1.38 * t) + 0.465 * b.drinkHover
+    iceLayer.current.position.y = 0.016 * Math.sin(t * 2.68) + 0.078 * ripple
+    iceLayer.current.rotation.y = 0.09 * Math.sin(t * 1.3) + 0.35 * ripple
+    iceLayer.current.rotation.z = ripple
+    // Tilt only the free surface, fading the displacement down the glass.
+    const positions = drink.attributes.position
+    const original = rest
+    for (let i = 0; i < positions.count; i++) {
+      const y = original[i * 3 + 1]
+      if (y <= -0.073) continue
+      positions.setY(i, y + positions.getX(i) * ripple + positions.getZ(i) * 0.014 * Math.sin(t * 2.1))
+    }
+    positions.needsUpdate = true
+  })
   const umbrella = useAsset(parasolShape)
   const straw = useAsset(strawShape)
   const fruit = useAsset(citrus)
   const drink = useAsset(punch)
+  const [rest] = useState(() => drink.attributes.position.array.slice())
   const ice = useAsset(iceCubes)
   const glass = useAsset(tumbler)
   const drops = useAsset(condensation)
@@ -392,7 +454,7 @@ export function Drink() {
   )
   return (
     <group>
-      <mesh geometry={umbrella} position={[0.207, 0.709, -0.058]} rotation={[0.1, 0.1, -0.26]}>
+      <mesh ref={canopy} geometry={umbrella} position={[0.207, 0.709, -0.058]} rotation={[0.1, 0.1, -0.26]}>
         <meshStandardMaterial vertexColors side={THREE.DoubleSide} roughness={0.57} />
       </mesh>
       <mesh geometry={straw}>
@@ -411,7 +473,7 @@ export function Drink() {
       <mesh geometry={drink}>
         <meshStandardMaterial vertexColors roughness={0.3} />
       </mesh>
-      <mesh geometry={ice} renderOrder={1}>
+      <mesh ref={iceLayer} geometry={ice} renderOrder={1}>
         <meshStandardMaterial vertexColors transparent opacity={0.77} roughness={0.17} />
       </mesh>
       <mesh geometry={glass} renderOrder={2}>

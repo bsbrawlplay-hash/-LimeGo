@@ -82,22 +82,48 @@ function RelaxedHand() {
 export const Limy = memo(function Limy({ state, travel }: { state: Movement; travel: boolean }) {
   const head = useRef<Group>(null!)
   const leg = useRef<Group>(null!)
+  const left = useRef<Group>(null!)
+  const ring = useRef<Group>(null!)
+  const rider = useRef<Group>(null!)
   const arm = useRef<Group>(null!)
   useFrame(() => {
-    const { time: t, x, y, reaction: r } = state
+    const { time: t, x, y, reaction: r, behavior: b } = state
     head.current.rotation.set(
-      -0.06 - 0.049 * y - 0.12 * r,
+      -0.06 - 0.049 * y - 0.12 * r + 0.17 * b.sleep + 0.031 * b.step,
       x * 0.052,
-      0.097 + 0.025 * Math.sin(1.45 * t) + r * 0.18,
+      0.097 + 0.025 * Math.sin(1.45 * t) + r * 0.18 + 0.118 * b.sleep - 0.074 * b.dance,
     )
     head.current.scale.y = 1 + 0.012 * Math.sin(t * 2.41)
-    leg.current.rotation.x = travel ? 0 : 0.051 * Math.sin(t * 2.3) - 0.29 * r
-    arm.current.rotation.z = Math.sin(t * 2.09) * 0.043 + r * 0.385
+    if (!travel) {
+      const sway = 0.014 * Math.sin(1.8 * t) - x * 0.027
+      ring.current.rotation.z = sway
+      ring.current.scale.set(1 + 0.045 * b.press, 1 - 0.181 * b.press, 1 + 0.035 * b.press)
+      ring.current.position.y = -0.233 * b.press
+      rider.current.position.y = 0.276 - 0.085 * b.press - 0.062 * b.sleep + 0.116 * b.step
+      rider.current.rotation.z = sway * 0.65 - 0.057 * b.dance
+      leg.current.rotation.x =
+        0.051 * Math.sin(t * 2.3) - 0.29 * r - 0.29 * Math.max(0, b.kick) - 0.149 * Math.max(0, b.dance)
+      left.current.rotation.x =
+        -0.031 * Math.sin(t * 2.3) - 0.285 * Math.max(0, -b.kick) - 0.145 * Math.max(0, -b.dance)
+      left.current.rotation.y = 0.052 * b.kick
+    }
+    arm.current.rotation.z =
+      Math.sin(t * 2.09) * 0.043 +
+      r * 0.385 +
+      b.wave * 0.347 -
+      0.26 * b.sleep +
+      0.165 * b.dance +
+      0.313 * b.lift
+    arm.current.rotation.y = -0.52 * b.lift
   })
   return (
     <>
-      {!travel && <Floatie />}
-      <group position={[0, travel ? 0.01 : 0.276, 0]}>
+      {!travel && (
+        <group ref={ring}>
+          <Floatie />
+        </group>
+      )}
+      <group ref={rider} position={[0, travel ? 0.01 : 0.276, 0]}>
         <group ref={head}>
           <Face state={state} />
         </group>
@@ -152,11 +178,7 @@ export const Limy = memo(function Limy({ state, travel }: { state: Movement; tra
           </>
         )}
         {[-1, 1].map((s) => (
-          <group
-            key={s}
-            position={[s * 0.676, -1.145, travel ? 0.045 : 0.86]}
-            ref={s === 1 ? leg : undefined}
-          >
+          <group key={s} position={[s * 0.676, -1.145, travel ? 0.045 : 0.86]} ref={s === 1 ? leg : left}>
             {travel ? (
               <>
                 <Tube

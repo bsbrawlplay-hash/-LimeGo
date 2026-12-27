@@ -1,0 +1,262 @@
+/* The leftmost bubble floats in negative space inside the copy's bounds.
+   Only the individual buttons, never the canvas, can receive pointer input. */
+.hero-content .art-stage {
+  z-index: 3;
+}
+.poster-date,
+.limy-buttons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.art-stage[data-crossing] .limy-buttons {
+  visibility: hidden;
+}
+.limy-buttons button {
+  pointer-events: auto;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.limy-buttons button:focus-visible {
+  outline: 3px dashed var(--forest);
+  outline-offset: 3px;
+}
+.travel-stage .limy-buttons button:focus-visible {
+  outline-color: var(--cream);
+}
+.limy-control {
+  border-radius: 50%;
+  min-width: 32px;
+  min-height: 32px;
+  translate: -50% -50%;
+}
+.limy-control[data-part='shades'] {
+  left: 46%;
+  top: 41%;
+  width: 41%;
+  height: 17%;
+  border-radius: 34%;
+}
+.limy-control[data-part='leaf'] {
+  left: 54%;
+  top: 16%;
+  width: 16%;
+  height: 15%;
+}
+.limy-control[data-part='ring'] {
+  left: 64%;
+  top: 70.5%;
+  width: 36%;
+  height: 18%;
+}
+.limy-control[data-part='ring']::before {
+  content: '';
+  position: absolute;
+  right: 1%;
+  top: -4%;
+  width: 179%;
+  height: 117%;
+  border-radius: 50%;
+}
+.limy-control[data-part^='shoe-'] {
+  width: 22%;
+  height: 15.7%;
+}
+.limy-control[data-part='shoe-left'] {
+  left: 23%;
+  top: 60%;
+  rotate: 14deg;
+}
+.limy-control[data-part='shoe-right'] {
+  left: 49%;
+  top: 68.5%;
+}
+.limy-control[data-part='calendar'] {
+  left: 81%;
+  top: 19.5%;
+  width: 18%;
+  height: 21%;
+  border-radius: 24%;
+}
+.limy-control[data-part='drink'] {
+  left: 88.7%;
+  top: 73%;
+  width: 15%;
+  height: 27%;
+}
+.limy-control[data-part='star'] {
+  left: 22%;
+  top: 21.3%;
+  width: 13%;
+  height: 15%;
+}
+.limy-control[data-part='star']::after {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  box-shadow: 0 0 28px #f9bc168a;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.limy-control[data-part='star']:is(:hover, :focus-visible)::after {
+  opacity: 0.78;
+}
+.limy-control[data-part='calendar'] > span,
+.limy-note {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+  transition:
+    transform 0.34s var(--spring),
+    opacity 0.19s;
+  letter-spacing: -0.021em;
+  background: var(--forest);
+  color: var(--white);
+  font: 700 clamp(0.8rem, 1.06vw, 1.2rem) var(--body);
+  padding: 0.78em 1.12em;
+  box-shadow: 0 7px 18px #153c2e19;
+  border-radius: var(--pill);
+}
+.limy-control[data-part='calendar'] > span {
+  bottom: 100%;
+  right: 7%;
+  border-bottom-right-radius: 4px;
+  transform: scale(0.82) translateY(8px);
+  transform-origin: 90% 100%;
+}
+.limy-control[data-part='calendar']:is(:hover, :focus-visible) > span {
+  opacity: 1;
+  transform: scale(1) translateY(-4px);
+}
+.limy-note {
+  top: 86%;
+  left: 50%;
+  translate: -50% 0;
+  transform: scale(0.9) translateY(-0.6em);
+  max-width: 83%;
+  width: max-content;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+  font: 800 clamp(16px, 1.46vw, 26px) / 1.2 var(--display);
+  border-radius: 1.6em 0.2em 1.6em 1.6em;
+}
+.travel-stage .limy-note {
+  background: var(--cream);
+  color: var(--forest);
+}
+.limy-note.note-on {
+  opacity: 1;
+  transform: rotate(-3deg);
+}
+.bubble-hit {
+  aspect-ratio: 1;
+}
+.limy-buttons .bubble-hit[aria-disabled='true'] {
+  cursor: default;
+}
+.bubble-hide {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--cream);
+}
+.travel-stage .bubble-hide {
+  background: var(--forest);
+}
+.limy-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.limy-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+}
+.limy-sparks i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  animation: limy-speck 0.69s cubic-bezier(0.19, 0.77, 0.33, 1) both;
+}
+.limy-sparks .drop {
+  height: 13px;
+  border-radius: 95% 80% 70% 90%;
+  box-shadow:
+    inset -1px -3px 1px #53b2df80,
+    inset 2px 4px 2px #fff;
+  background: var(--blue);
+}
+.limy-sparks .spark {
+  width: 18px;
+  height: 18px;
+  clip-path: polygon(
+    50% 0,
+    65% 33%,
+    100% 38%,
+    74% 64%,
+    80% 100%,
+    50% 82%,
+    20% 100%,
+    26% 64%,
+    0 38%,
+    35% 33%
+  );
+  background: #ffb715;
+}
+.limy-sparks .spark:nth-child(2n) {
+  background: #ff7139;
+}
+.limy-sparks .spark:nth-child(3n) {
+  background: #a7d325;
+}
+@keyframes limy-speck {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  16% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(var(--fly-x), var(--fly-y)) rotate(var(--turn));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--fly-x), calc(var(--fly-y) + 26px)) rotate(var(--turn)) scale(0.12);
+  }
+}
+@media (max-width: 600px) {
+  .limy-note {
+    font-size: 0.88rem;
+  }
+  .limy-control[data-part='calendar'] > span {
+    font-size: 0.77rem;
+  }
+  .limy-buttons .bubble-hit {
+    min-width: 26px;
+    min-height: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .limy-sparks {
+    display: none;
+  }
+  .limy-note.note-on {
+    transform: none;
+  }
+}

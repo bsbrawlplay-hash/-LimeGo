@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Control } from '../scene/Studio'
+import { LimyBehavior } from '../scene/behavior'
+import { Hotspots, useLocalDay, PosterDay } from '../scene/Hotspots'
 
 const Studio = lazy(() => import('../scene/Studio'))
 let supports3D: boolean | undefined
@@ -43,7 +45,9 @@ function useMotion() {
 export function Artwork({ travel = false }: { travel?: boolean }) {
   const stage = useRef<HTMLDivElement>(null!)
   const move = useRef<HTMLDivElement>(null!)
-  const [controls] = useState<Control>({ x: 0, y: 0, scroll: 0, bounce: 0 })
+  const day = useLocalDay()
+  const [behavior] = useState(() => new LimyBehavior())
+  const [controls] = useState<Control>(() => ({ x: 0, y: 0, scroll: 0, bounce: 0, behavior }))
   const motion = useMotion()
   const [loaded, setReady] = useState(false)
   const ready = loaded && motion
@@ -51,7 +55,6 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
   const [active, setActive] = useState(!travel)
   const [load, setLoad] = useState(!travel)
   const [failed, setFailed] = useState(false)
-  const [waving, setWaving] = useState(false)
   const enable = motion && webgl()
 
   useEffect(() => {
@@ -88,14 +91,37 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
   useEffect(() => {
     if (!motion || !active || failed || !enable) return
     function point({ clientX, clientY, pointerType }: PointerEvent) {
+      behavior.attend()
       if (pointerType === 'touch') return
       const box = stage.current.getBoundingClientRect()
+      behavior.pointerU = (clientX - box.left) / box.width
+      behavior.pointerV = (clientY - box.top) / box.height
       controls.x = Math.max(-1, Math.min(1, (clientX - box.left - box.width * 0.47) / (box.width * 0.54)))
       controls.y = Math.max(-1, Math.min(1, (box.top + box.height * 0.41 - clientY) / (box.height * 0.48)))
     }
+    const away = () => behavior.leave()
+    const returnToPage = () => behavior.attend()
+    const celebrate = () => {
+      behavior.attend()
+      behavior.celebrate()
+    }
+    behavior.attend()
     window.addEventListener('pointermove', point, { passive: true })
-    return () => window.removeEventListener('pointermove', point)
-  }, [controls, active, motion, enable, failed])
+    window.addEventListener('keydown', returnToPage)
+    window.addEventListener('scroll', returnToPage, { passive: true })
+    document.addEventListener('pointerleave', away)
+    window.addEventListener('blur', away)
+    window.addEventListener('freewhen:celebrate', celebrate)
+    return () => {
+      window.removeEventListener('pointermove', point)
+      window.removeEventListener('keydown', returnToPage)
+      window.removeEventListener('scroll', returnToPage)
+      document.removeEventListener('pointerleave', away)
+      window.removeEventListener('blur', away)
+      window.removeEventListener('freewhen:celebrate', celebrate)
+      away()
+    }
+  }, [controls, active, motion, enable, failed, behavior])
 
   useEffect(() => {
     if (!motion) {
@@ -105,6 +131,7 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
     if (travel || !ready || failed) return
     const target = document.getElementById('calendar-demo')!
     const moving = move.current
+    const anchor = stage.current
     const hero = document.getElementById('home')!
     const clamp = (p: number) => Math.min(1, Math.max(0, p))
     const ease = (p: number) => p * p * (3 - 2 * p)
@@ -124,6 +151,7 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
       const fade = ease(clamp((p - 0.696) / 0.136))
       const d = ease(clamp(p / 0.813))
       controls.scroll = ease(clamp(p / 0.876))
+      anchor.toggleAttribute('data-crossing', p > 0.045)
       moving.style.transform =
         'translate3d(' +
         d * (dest.left + dest.width * 0.5 - from.left - from.width * 0.5) +
@@ -140,22 +168,12 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
     return () => {
       window.removeEventListener('scroll', update)
       window.removeEventListener('resize', update)
+      anchor.removeAttribute('data-crossing')
       moving.removeAttribute('style')
       target.removeAttribute('style')
       controls.scroll = 0
     }
   }, [travel, ready, failed, motion, controls])
-
-  useEffect(() => {
-    if (!waving) return
-    const timer = setTimeout(() => setWaving(false), 1550)
-    return () => clearTimeout(timer)
-  }, [waving])
-
-  function play() {
-    if (motion) controls.bounce = 1
-    setWaving(true)
-  }
 
   return (
     <div ref={stage} className={'art-stage' + (travel ? ' travel-stage' : '')}>
@@ -167,28 +185,16 @@ export function Artwork({ travel = false }: { travel?: boolean }) {
           loading={travel ? 'lazy' : 'eager'}
           style={{ opacity: ready && !failed ? 0 : 1 }}
         />
+        {!travel && (!ready || failed) && <PosterDay day={day} />}
         {motion && load && enable && !failed && (
           <CatchCanvas onFailure={() => setFailed(true)}>
             <Suspense fallback={null}>
-              <Studio {...{ travel, controls, active, motion, onReady }} />
+              <Studio {...{ day, travel, controls, active, motion, onReady }} />
             </Suspense>
           </CatchCanvas>
         )}
       </div>
-      <button
-        type="button"
-        className="play-with-limy"
-        onClick={play}
-        aria-label={
-          travel
-            ? 'Say goodbye to Limy with a suitcase'
-            : 'Say hi to Limy, a lime in sunglasses floating on a pool ring'
-        }
-      >
-        <span role="status" className={waving ? 'speech on' : 'speech'}>
-          {waving ? (travel ? 'Let’s go!' : 'Hey, friend!') : ''}
-        </span>
-      </button>
+      <Hotspots behavior={behavior} still={!ready || failed} travel={travel} motion={motion} />
     </div>
   )
 }

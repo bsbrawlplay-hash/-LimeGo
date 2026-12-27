@@ -4,11 +4,19 @@ import * as T from 'three'
 import { Calendar, Star, Drink, Suitcase, Bubble } from './Props'
 import { Limy } from './Limy'
 import { Shade } from './toy'
+import { LimyBehavior, type BubbleId } from './behavior'
 import type { Movement } from './Face'
 import type { Point } from './geometry'
 
-export type Control = { x: number; y: number; bounce: number; scroll: number }
-type Props = { travel: boolean; controls: Control; active: boolean; motion: boolean; onReady: () => void }
+export type Control = { x: number; y: number; bounce: number; scroll: number; behavior?: LimyBehavior }
+type Props = {
+  day?: number
+  travel: boolean
+  controls: Control
+  active: boolean
+  motion: boolean
+  onReady: () => void
+}
 
 // Local equirectangular softboxes, prefiltered by Three for the vinyl and sunglass finishes.
 function studioMap() {
@@ -44,12 +52,16 @@ const compact = matchMedia('(max-width: 760px)').matches || navigator.hardwareCo
 function Drifter({
   state,
   at,
+  bubble,
+  prop,
   rot,
   children,
   size,
 }: {
   state: Movement
   at: Point
+  bubble?: BubbleId
+  prop?: 'star' | 'drink'
   rot: Point
   children: ReactNode
   size: number
@@ -57,15 +69,30 @@ function Drifter({
   const ref = useRef<T.Group>(null!)
   useFrame(() => {
     const t = state.time + at[1] * 2
-    ref.current.position.set(
-      at[0] + state.x * 0.023 * at[2],
-      at[1] + 0.074 * Math.sin(1.49 * t) + state.y * 0.023 * at[2],
-      at[2],
-    )
+    const { behavior: b } = state
+    let x = at[0] + state.x * 0.023 * at[2]
+    let y = at[1] + 0.074 * Math.sin(1.49 * t) + state.y * 0.023 * at[2]
+    const hover = prop === 'star' ? b.starHover : prop === 'drink' ? b.drinkHover : 0
+    const z = at[2] + 0.2 * hover
+    if (bubble) {
+      const scale = b.bubbleSize(bubble)
+      ref.current.visible = scale > 0.005
+      if (!ref.current.visible) return
+      ref.current.scale.setScalar(size * scale)
+      // Project at the bubble's own depth and keep its nudge inside the hit area.
+      const height = (14 - at[2]) * 0.551
+      const dx = x - ((b.pointerU - 0.5) * height * 10) / 9
+      const dy = y - (0.5 - b.pointerV) * height
+      const strength = 0.19 * Math.exp(-(dx * dx + dy * dy) * 1.24) * b.gaze
+      x += dx * strength
+      y += dy * strength
+    }
+    const star = prop === 'star' ? Math.max(0, 1 - (performance.now() - b.starAt) / 790) : 0
+    ref.current.position.set(x, y + hover * 0.085, z)
     ref.current.rotation.set(
       rot[0] + 0.048 * Math.sin(t),
       rot[1] + 0.12 * Math.cos(t) + state.x * 0.08,
-      rot[2] + 0.048 * Math.sin(t),
+      rot[2] + 0.048 * Math.sin(t) + hover * 0.098 + star ** 3 * 2 * Math.PI,
     )
   })
   return (
@@ -75,12 +102,19 @@ function Drifter({
   )
 }
 
-const World = memo(function World({ travel, controls, motion, onReady }: Omit<Props, 'active'>) {
+const World = memo(function World({ day, travel, controls, motion, onReady }: Omit<Props, 'active'>) {
   const body = useRef<T.Group>(null!)
   const ground = useRef<T.Group>(null!)
   const orbit = useRef<T.Group>(null!)
   const date = useRef<T.Group>(null!)
-  const [state] = useState<Movement>({ x: 0, y: 0, reaction: 0, time: 0, motion })
+  const [state] = useState<Movement>(() => ({
+    x: 0,
+    y: 0,
+    reaction: 0,
+    time: 0,
+    motion,
+    behavior: controls.behavior ?? new LimyBehavior(),
+  }))
   const [physics] = useState({ y: 0, v: 0, frames: 0, slow: 0, limited: compact })
   const setDpr = useThree((s) => s.setDpr)
   useEffect(() => {
@@ -99,24 +133,29 @@ const World = memo(function World({ travel, controls, motion, onReady }: Omit<Pr
     const progress = controls.scroll
     state.time = motion ? state.time + delta : 0
     const t = state.time
-    state.x = motion ? damp(state.x, controls.x, 5, delta) : 0
-    state.y = motion ? damp(state.y, controls.y, 5, delta) : 0
-    if (controls.bounce > 0) {
+    const b = state.behavior
+    if (motion) b.sample(delta)
+    state.x = motion ? damp(state.x, controls.x * b.gaze, 5, delta) : 0
+    state.y = motion ? damp(state.y, controls.y * b.gaze, 5, delta) : 0
+    if (controls.bounce > 0 || b.jumping) {
       physics.v = 6.7
       controls.bounce = 0
     }
     physics.v += (-99 * physics.y - 9.7 * physics.v) * delta
     physics.y += physics.v * delta
     state.reaction = physics.y * 2.2
-    const hover = travel ? 0 : 0.066 * Math.sin(1.8 * t)
+    const hover = travel
+      ? 0
+      : 0.066 * Math.sin(1.8 * t) * (1 - 0.33 * b.sleep) + 0.09 * b.step - 0.098 * b.press
     body.current.position.set(travel ? 0.424 : 0, hover + physics.y + (travel ? 0.086 : 0.03), 0)
     body.current.rotation.set(
       (travel ? 0.1 : 0) - 0.047 * state.y,
       (travel ? 0.28 : -0.317) + state.x * 0.084 + 0.029 * Math.sin(1.07 * t),
-      (travel ? 0 : -0.049) + 0.021 * Math.sin(1.81 * t) + physics.y * 0.09,
+      (travel ? 0 : -0.049) + 0.021 * Math.sin(1.81 * t) + physics.y * 0.09 + b.dance * 0.085,
     )
     body.current.scale.y = 1 + Math.min(physics.y, 0) * 0.49
-    ground.current.scale.x = 1 - hover * 0.34 - physics.y * 0.26
+    ground.current.scale.set(1 - hover * 0.34 - physics.y * 0.26, 1 + hover * 0.71 + physics.y * 0.37, 1)
+    ground.current.position.x = body.current.rotation.z * 0.27
     const retreat = Math.min(1, progress * 1.61)
     orbit.current.scale.setScalar(Math.max(0.00001, 1 - retreat ** 1.4))
     orbit.current.position.x = -retreat * 0.72
@@ -127,18 +166,18 @@ const World = memo(function World({ travel, controls, motion, onReady }: Omit<Pr
       date.current.position.set(
         (2.63 + 0.074 * state.x) * weight,
         (2.274 + 0.087 * Math.cos(t * 1.67) + state.y * 0.044) * weight,
-        0.2 + progress * 2.35,
+        0.2 + progress * 2.35 + b.pageHover * weight * 0.324,
       )
       date.current.rotation.set(
         0.178 * weight,
         (-0.304 + 0.122 * Math.sin(t * 1.3) + 0.117 * state.x) * weight +
           Math.sin(progress * Math.PI) * 0.951,
-        (-0.219 + 0.054 * Math.sin(t)) * weight,
+        (-0.219 + 0.054 * Math.sin(t) + b.pageHover * 0.088) * weight,
       )
       date.current.scale.setScalar(1.34 + progress ** 2 * 3.76)
     }
     camera.position.z = 14 - progress * 0.8
-  })
+  }, -1)
   return (
     <>
       <primitive attach="environment" object={env} />
@@ -174,24 +213,30 @@ const World = memo(function World({ travel, controls, motion, onReady }: Omit<Pr
             </group>
           )}
         </group>
-        <Drifter state={state} size={1.04} rot={[0.22, 0.33, 0.25]} at={[-2.438, 2.264, -0.38]}>
-          <Star />
+        <Drifter prop="star" state={state} size={1.04} rot={[0.22, 0.33, 0.25]} at={[-2.438, 2.264, -0.38]}>
+          <Star behavior={state.behavior} />
         </Drifter>
-        <Drifter state={state} size={0.49} rot={[0, 0, 0]} at={[-1.615, 3.035, -0.28]}>
+        <Drifter bubble="high" state={state} size={0.49} rot={[0, 0, 0]} at={[-1.615, 3.035, -0.28]}>
           <Bubble />
         </Drifter>
-        <Drifter state={state} size={0.694} rot={[0.2, 0, 0.11]} at={[-3.43, 0.18, 0.86]}>
+        <Drifter bubble="left" state={state} size={0.694} rot={[0.2, 0, 0.11]} at={[-3.43, 0.18, 0.86]}>
           <Bubble />
         </Drifter>
         {!travel && (
           <>
-            <Drifter state={state} size={1.32} rot={[0.18, -0.25, -0.2]} at={[3.04, -1.708, 1.01]}>
-              <Drink />
+            <Drifter
+              prop="drink"
+              state={state}
+              size={1.32}
+              rot={[0.18, -0.25, -0.2]}
+              at={[3.04, -1.708, 1.01]}
+            >
+              <Drink state={state} />
             </Drifter>
-            <Drifter state={state} size={0.402} rot={[0.1, 0, 0]} at={[3.452, 0.284, -0.48]}>
+            <Drifter bubble="right" state={state} size={0.402} rot={[0.1, 0, 0]} at={[3.452, 0.284, -0.48]}>
               <Bubble />
             </Drifter>
-            <Drifter state={state} size={0.32} rot={[0.1, 0, 0]} at={[-2.97, -2.202, 1]}>
+            <Drifter bubble="low" state={state} size={0.32} rot={[0.1, 0, 0]} at={[-2.97, -2.202, 1]}>
               <Bubble />
             </Drifter>
           </>
@@ -199,7 +244,7 @@ const World = memo(function World({ travel, controls, motion, onReady }: Omit<Pr
       </group>
       {!travel && (
         <group ref={date}>
-          <Calendar />
+          <Calendar day={day} behavior={state.behavior} />
         </group>
       )}
     </>
@@ -223,6 +268,7 @@ export default function Studio(props: Props) {
       }}
     >
       <World
+        day={props.day}
         travel={props.travel}
         controls={props.controls}
         motion={props.motion}

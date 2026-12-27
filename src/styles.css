@@ -132,14 +132,14 @@ img {
   color: var(--orange);
   letter-spacing: -0.03em;
 }
-.wordmark img {
+.wordmark .brand-clock {
   width: 1.04em;
   height: auto;
   margin-right: 0.157em;
   margin-top: -0.095em;
   transition: transform 0.48s var(--spring);
 }
-.wordmark:hover img {
+.wordmark:hover .brand-clock {
   transform: rotate(-21deg);
 }
 .site-header nav,

@@ -151,6 +151,14 @@ function StatusBoard({ status }: { status: Status }) {
 export function FreeNow() {
   const [status, setStatus] = useState(loadStatus)
   const active = Boolean(status.expires)
+  useEffect(()=>{
+    const choose = (e: Event) => {
+      const activity=(e as CustomEvent<Activity>).detail
+      if(activities.includes(activity)) setStatus(prev=>({...prev,activity}))
+    }
+    window.addEventListener('freewhen:activity',choose)
+    return ()=>window.removeEventListener('freewhen:activity',choose)
+  },[])
 
   useEffect(() => {
     try {

@@ -1,9 +1,13 @@
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 export function Brand() {
   return (
-    <a className="wordmark" href="#home" aria-label="FreeWhen home">
-      <img src="/mark.svg" alt="" width="44" height="46" />
-      freewhen<span>.</span>
+    <a className="wordmark" href={location.pathname === "/" ? "#home" : "/"} aria-label="FreeWhen home">
+      <svg className="brand-clock" aria-hidden="true" viewBox="0 0 56 59" width="44" height="46">
+        <path d="M28 14Q28 -1 48 2Q45 16 28 14Z" fill="var(--forest)"/>
+        <circle cx="26.5" cy="33" r="23.5" fill="var(--lime)" stroke="var(--forest)" strokeWidth="5"/>
+        <path className="clock-hands" d="M29 20L26 33L36 38" fill="none" stroke="var(--forest)" strokeWidth="5.2" strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+      <b>freewhen<span>.</span></b>
     </a>
   )
 }

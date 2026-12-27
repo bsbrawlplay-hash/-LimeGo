@@ -6,8 +6,8 @@ gsap.registerPlugin(ScrollTrigger)
 
 function firstVisit() {
   try {
-    if (sessionStorage.getItem('freewhen:hello')) return false
-    sessionStorage.setItem('freewhen:hello', 'yes')
+    if (localStorage.getItem('freewhen:hello')) return false
+    localStorage.setItem('freewhen:hello', 'yes')
   } catch {
     /* The introduction can also play without storage. */
   }
@@ -17,17 +17,24 @@ function firstVisit() {
 export function useChoreography() {
   useLayoutEffect(() => {
     const media = gsap.matchMedia()
+    const abort=new AbortController()
     media.add('(prefers-reduced-motion: no-preference)', () => {
       const intro = firstVisit() && !location.hash
       if (intro) {
         const tl = gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.63 } })
-        tl.from('.site-header', { opacity: 0, y: -12 }, 0)
-          .from('.wordmark img', { rotation: -148, scale: 0.65, ease: 'back.out(2)' }, 0.06)
-          .from('.hero-kicker', { opacity: 0, y: 12 }, 0.09)
-          .from('#headline .line>span', { opacity: 0, y: 34, rotation: 2, stagger: 0.072 }, 0.14)
-          .from('.hero-content .art-stage', { opacity: 0, duration: 0.79 }, 0.16)
-          .from('#headline .underline', { scaleX: 0, ease: 'power2.inOut', duration: 0.48 }, 0.65)
-          .from('.intro,.hero-actions,.friends', { opacity: 0, y: 18, stagger: 0.065 }, 0.47)
+        const logo=document.querySelector<HTMLElement>('.site-header .wordmark')!
+        const rect=logo.getBoundingClientRect()
+        tl.from(logo,{x:innerWidth/2-rect.left-rect.width*.5,y:innerHeight*.39-rect.top,scale:1.16,duration:.49,ease:'power3.inOut'},.65)
+          .from('.site-header .brand-clock',{scale:.1,opacity:0,ease:'back.out(1.7)',duration:.28},0)
+          .from('.site-header .clock-hands',{rotation:-310,duration:.58},.06)
+          .from('.site-header .wordmark b',{opacity:0,x:-11,duration:.32},.26)
+          .from('.site-header nav,.header-actions,.hero-kicker',{opacity:0,duration:.38},.81)
+          .from('#headline .line>span',{opacity:0,y:24,rotation:1,stagger:.059,duration:.414},.92)
+          .from('.hero-content .art-stage',{opacity:0,duration:.56},.94)
+          .from('#headline .underline',{scaleX:0,ease:'power2.inOut',duration:.36},1.32)
+          .from('.intro,.hero-actions,.friends',{opacity:0,y:14,stagger:.04,duration:.41},1.14)
+        const skip=()=>tl.progress(1)
+        for (const key of ['pointerdown','keydown','wheel','touchstart'])window.addEventListener(key,skip,{once:true,passive:true,signal:abort.signal})
       }
       const sections = gsap.utils.toArray<HTMLElement>('[data-reveal]')
       sections.forEach((node) => {
@@ -92,6 +99,7 @@ export function useChoreography() {
     const ready = () => ScrollTrigger.refresh()
     document.fonts.addEventListener('loadingdone', ready)
     return () => {
+      abort.abort()
       media.revert()
       document.fonts.removeEventListener('loadingdone', ready)
     }

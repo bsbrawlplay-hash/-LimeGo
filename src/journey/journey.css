@@ -1,0 +1,26 @@
+.wordmark b{font-weight:inherit}
+.clock-hands{transform-origin:26px 33px;transition:transform .63s var(--spring)}
+.wordmark:hover .clock-hands{transform:rotate(270deg)}
+.hero-actions .action:hover{box-shadow:0 6px 20px #24580e20,inset 0 3px 0 #ffffff7d}
+.how-link svg,.sunshine .sun{transition:transform .43s var(--spring)}
+.how-link:hover svg{transform:translateX(2px) scale(1.17)}
+.sunshine:hover .sun{transform:rotate(28deg)}
+.ask-friend{position:relative;border-radius:50%;margin-left:-.82em}
+.ask-friend:first-child{margin-left:-3px}
+.portrait-stack .ask-friend svg{display:block;margin:0}
+.ask-friend span{pointer-events:none;transition:.24s var(--spring);position:absolute;z-index:2;bottom:calc(100% + 14px);left:36%;background:var(--forest);color:var(--white);padding:.86em 1em;box-shadow:0 9px 19px #153c2e19;border-radius:18px 18px 18px 4px;opacity:0;transform:translateY(7px) scale(.93);transform-origin:bottom left;white-space:nowrap;font-size:.88em}
+.ask-friend:is(:hover,:focus-visible) span{opacity:1;transform:translateY(-1px)}
+.ask-friend:is(:hover,:focus-visible){z-index:2}
+.ask-friend:is(:hover,:focus-visible) svg{transform:translateY(-7px) rotate(-8deg) scale(1.1)}
+.journey{position:fixed;left:0;top:0;z-index:3;pointer-events:none;aspect-ratio:1;color:var(--forest)}
+.journey canvas{width:100%;height:100%;filter:drop-shadow(0 8px 4px #66340022)}
+.journey svg{position:absolute;top:50%;left:50%}
+.air-routes.has-flight>svg g{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+  .air-portrait.invited svg{animation:fw-arrived .74s var(--spring)}
+  @keyframes fw-arrived{0%,100%{transform:none}40%{transform:scale(1.09) rotate(-10deg)}}
+  .shore{transform-origin:center bottom;scale:1 var(--tide,1);transition:scale .5s ease;overflow:visible}
+
+  .shore path{transform-origin:center;animation:shoreline 19s ease-in-out infinite alternate}
+  @keyframes shoreline{0%{transform:scaleX(1.13) translateX(-4%)}100%{transform:scaleX(1.13) translateX(4%)}}
+}

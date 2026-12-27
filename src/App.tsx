@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { ListIcon, XIcon, PlayIcon, ClockIcon, CalendarDotsIcon } from '@phosphor-icons/react'
 import { Action, Brand, Sun, Underline } from './components/Brand'
 import { Artwork } from './components/Artwork'
-import { Avatar } from './components/Avatar'
+import { Journey } from './journey/Journey'
+import { friendNames, Avatar } from './components/Avatar'
 import { AvailabilityDemo, GuestPlanner } from './planning'
 import { FreeNow } from './sections/FreeNow'
 import { Closing, FAQ, GuestSection, Match } from './sections/Story'
@@ -106,7 +107,11 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
       <div className="hero-content wrap">
         <div className="hero-copy">
           <div className="kicker hero-kicker">
-            <Sun />
+            <button type="button" aria-label="Wake up the sunshine" className="sunshine" onClick={e=>{
+              window.dispatchEvent(new Event('freewhen:celebrate'))
+              if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                e.currentTarget.animate([{transform:'rotate(0)'},{transform:'scale(1.32) rotate(120deg)',offset:.45},{transform:'rotate(360deg)'}],{duration:690,easing:'ease-out'})
+            }}><Sun /></button>
             Make time for real life
           </div>
           <h1 id="headline">
@@ -134,7 +139,13 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
           <div className="friends">
             <div className="portrait-stack">
               {[0, 1, 2, 3].map((i) => (
-                <Avatar index={i} key={i} size={46} />
+                <button className="ask-friend" key={i} type="button" onClick={()=>{
+                  window.dispatchEvent(new CustomEvent('freewhen:activity',{detail:['Coffee','Gaming','Food','Walking'][i]}))
+                  location.hash='features'
+                }} aria-label={'Join '+friendNames[i]+' in Free Now'}>
+                  <Avatar index={i} size={46}/>
+                  <span>{friendNames[i]} · {['Coffee, anyone?', 'Who’s gaming tonight?', 'Pizza at 7?', 'Let’s get outside!'][i]}</span>
+                </button>
               ))}
             </div>
             <span>Made for your favorite people.</span>
@@ -208,6 +219,7 @@ export function App() {
   return (
     <>
       <main>
+        <Journey/>
         <Hero open={setOverlay} />
         <FindTime />
         <FreeNow />

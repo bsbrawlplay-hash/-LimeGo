@@ -9,21 +9,23 @@ import { createEvent, castVote, post, rsvpTo } from '../src/events/domain.ts'
 
 const db = new PGlite()
 const uuid = () => crypto.randomUUID()
-const [a,b,c] = [uuid(), uuid(), uuid()]
-const first = async (sql, params=[]) => (await db.query(sql, params)).rows[0]
+const [a, b, c] = [uuid(), uuid(), uuid()]
+const first = async (sql, params = []) => (await db.query(sql, params)).rows[0]
 const as = async (person) => {
   await db.exec('set role authenticated')
   await first("select set_config('request.jwt.claim.sub', $1, false)", [person])
 }
-const read = async (room=null, ticket=null) => (await first('select public.fw_read($1,$2) as data',[room,ticket])).data
-const apply = async (changes, room=null, ticket=null) => (await first('select public.fw_apply($1,$2,$3) as data',[JSON.stringify(changes),room,ticket])).data
-const save = (kind, before, after, ...args) => apply([{kind, before, after}],...args)
-const denied = async (attempt, code='42501') => assert.rejects(attempt, e => e.code===code)
-const founder = profile('Sunny','sunny',0,'UTC','Weekends',a)
-const friend = profile('River','river',1,'UTC','Evenings',b)
-const other = profile('Sky','sky',2,'UTC','Evenings',c)
+const read = async (room = null, ticket = null) =>
+  (await first('select public.fw_read($1,$2) as data', [room, ticket])).data
+const apply = async (changes, room = null, ticket = null) =>
+  (await first('select public.fw_apply($1,$2,$3) as data', [JSON.stringify(changes), room, ticket])).data
+const save = (kind, before, after, ...args) => apply([{ kind, before, after }], ...args)
+const denied = async (attempt, code = '42501') => assert.rejects(attempt, (e) => e.code === code)
+const founder = profile('Sunny', 'sunny', 0, 'UTC', 'Weekends', a)
+const friend = profile('River', 'river', 1, 'UTC', 'Evenings', b)
+const other = profile('Sky', 'sky', 2, 'UTC', 'Evenings', c)
 
-async function check(){
+async function check() {
   await db.exec(`
     create role anon;
     create role authenticated;
@@ -34,19 +36,24 @@ async function check(){
     grant usage on schema auth to authenticated;
     grant execute on function auth.uid() to authenticated;
   `)
-  for(const id of [a,b,c]) await first('insert into auth.users values($1)',[id])
-  const dir=new URL('../supabase/migrations/', import.meta.url)
-  for(const path of (await readdir(dir)).filter(p=>p.endsWith('.sql')).sort()){
-    await db.exec(await readFile(new URL(path,dir),'utf8'))
+  for (const id of [a, b, c]) await first('insert into auth.users values($1)', [id])
+  const dir = new URL('../supabase/migrations/', import.meta.url)
+  for (const path of (await readdir(dir)).filter((p) => p.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(path, dir), 'utf8'))
   }
-  const cards=(await db.query('select id from fw.vibe_catalog')).rows.map(r=>r.id).sort()
-  assert.deepEqual(cards,activities.map(o=>o.id).sort())
-  const rounds=async()=> (await first('select public.fw_vibe_list() list')).list
-  const open=async(people,deck,start=null,end=null)=>(await first('select public.fw_vibe_open($1,$2,$3,$4) id',[people,deck,start,end])).id
-  const castSession=async(id,votes)=>first('select public.fw_vibe_cast($1,$2)',[id,JSON.stringify(votes)])
-  const closeSession=async(id)=>first('select public.fw_vibe_close($1)',[id])
+  const cards = (await db.query('select id from fw.vibe_catalog')).rows.map((r) => r.id).sort()
+  assert.deepEqual(cards, activities.map((o) => o.id).sort())
+  const rounds = async () => (await first('select public.fw_vibe_list() list')).list
+  const open = async (people, deck, start = null, end = null) =>
+    (await first('select public.fw_vibe_open($1,$2,$3,$4) id', [people, deck, start, end])).id
+  const castSession = async (id, votes) =>
+    first('select public.fw_vibe_cast($1,$2)', [id, JSON.stringify(votes)])
+  const closeSession = async (id) => first('select public.fw_vibe_close($1)', [id])
   console.log('PASS migration')
-  assert.equal((await first("select count(*) as n from pg_tables where schemaname='fw' and not rowsecurity")).n,0)
+  assert.equal(
+    (await first("select count(*) as n from pg_tables where schemaname='fw' and not rowsecurity")).n,
+    0,
+  )
   await db.exec('set role anon')
   await denied(read())
   await denied(rounds())
@@ -63,290 +70,405 @@ async function check(){
   await denied(first('select * from fw.poll_votes'))
   await denied(first('update public.fw_sync set revision=999'))
   console.log('PASS restricted roles')
-  founder.notes[a]='private'
-  founder.saved=['cafe']
-  founder.free={activity:'Coffee',until:Date.now()+600_000}
-  founder.privacy.now='Only me'
-  founder.privacy.availability='Selected'
-  founder.privacy.selected=[b]
-  founder.exceptions={'2031-03-15':[4,8,12]}
-  founder.privacy.secret=friend.privacy.secret=true
-  for(const p of [founder,friend,other]){
+  founder.notes[a] = 'private'
+  founder.saved = ['cafe']
+  founder.free = { activity: 'Coffee', until: Date.now() + 600_000 }
+  founder.privacy.now = 'Only me'
+  founder.privacy.availability = 'Selected'
+  founder.privacy.selected = [b]
+  founder.exceptions = { '2031-03-15': [4, 8, 12] }
+  founder.privacy.secret = friend.privacy.secret = true
+  for (const p of [founder, friend, other]) {
     await as(p.id)
-    const result=await save('profiles', undefined,p)
-    assert.deepEqual(result.profiles.find(o=>o.id===p.id),p)
+    const result = await save('profiles', undefined, p)
+    assert.deepEqual(
+      result.profiles.find((o) => o.id === p.id),
+      p,
+    )
   }
-  await denied(save('profiles',founder,founder),'40001')
-  const stranger=(await read()).profiles.find(p=>p.id===a)
-  assert.deepEqual(stranger.weekly,[])
-  assert.deepEqual(stranger.exceptions,{})
-  assert.deepEqual(stranger.saved,[])
-  assert.deepEqual(stranger.notes,{})
-  assert.equal(stranger.free,undefined)
-  assert.equal((await db.query('select * from public.fw_sync')).rows.length,1)
+  await denied(save('profiles', founder, founder), '40001')
+  const stranger = (await read()).profiles.find((p) => p.id === a)
+  assert.deepEqual(stranger.weekly, [])
+  assert.deepEqual(stranger.exceptions, {})
+  assert.deepEqual(stranger.saved, [])
+  assert.deepEqual(stranger.notes, {})
+  assert.equal(stranger.free, undefined)
+  assert.equal((await db.query('select * from public.fw_sync')).rows.length, 1)
   console.log('PASS profile isolation and row-level security')
 
-  const request={from:a,to:b,accepted:false}
-  const accepted={...request,accepted:true}
+  const request = { from: a, to: b, accepted: false }
+  const accepted = { ...request, accepted: true }
   await as(a)
-  await denied(save('links',undefined,accepted))
-  await save('links',undefined,request)
-  await denied(save('links',request,accepted))
+  await denied(save('links', undefined, accepted))
+  await save('links', undefined, request)
+  await denied(save('links', request, accepted))
   await as(c)
-  assert.deepEqual((await read()).links,[])
+  assert.deepEqual((await read()).links, [])
   await as(b)
-  const visible=(await save('links',request,accepted)).profiles.find(p=>p.id===a)
-  assert.deepEqual(visible.weekly,founder.weekly)
-  assert.deepEqual(visible.exceptions,founder.exceptions)
-  assert.equal(visible.free,undefined)
-  await denied(save('profiles',visible,{...visible, name:'Impersonation'}))
-  await denied(save('links',request,accepted),'40001')
+  const visible = (await save('links', request, accepted)).profiles.find((p) => p.id === a)
+  assert.deepEqual(visible.weekly, founder.weekly)
+  assert.deepEqual(visible.exceptions, founder.exceptions)
+  assert.equal(visible.free, undefined)
+  await denied(save('profiles', visible, { ...visible, name: 'Impersonation' }))
+  await denied(save('links', request, accepted), '40001')
   console.log('PASS reciprocal friendship, selected calendar, stale edit rejection')
-  const later=Date.now()+3600_000
-  const outgoing={id:uuid(),from:a,to:b,activity:'Coffee',expires:later}
-  const mismatch={id:uuid(),from:b,to:a,activity:'Gaming',expires:later}
+  const later = Date.now() + 3600_000
+  const outgoing = { id: uuid(), from: a, to: b, activity: 'Coffee', expires: later }
+  const mismatch = { id: uuid(), from: b, to: a, activity: 'Gaming', expires: later }
   await as(a)
-  await save('interests',undefined,outgoing)
+  await save('interests', undefined, outgoing)
   await as(b)
-  assert.deepEqual((await read()).interests,[])
-  assert.deepEqual((await save('interests',undefined,mismatch)).interests,[mismatch])
-  const reciprocal={...mismatch,activity:'Anything'}
-  assert.equal((await save('interests',mismatch,reciprocal)).interests.length,2)
-  await denied(save('interests',outgoing,undefined))
+  assert.deepEqual((await read()).interests, [])
+  assert.deepEqual((await save('interests', undefined, mismatch)).interests, [mismatch])
+  const reciprocal = { ...mismatch, activity: 'Anything' }
+  assert.equal((await save('interests', mismatch, reciprocal)).interests.length, 2)
+  await denied(save('interests', outgoing, undefined))
   await as(c)
-  assert.deepEqual((await read()).interests,[])
+  assert.deepEqual((await read()).interests, [])
   await as(a)
-  assert.equal((await read()).interests.length,2)
-  await save('interests',outgoing,undefined)
+  assert.equal((await read()).interests.length, 2)
+  await save('interests', outgoing, undefined)
   await as(b)
-  assert.deepEqual((await read()).interests,[reciprocal])
-  await denied(save('interests',reciprocal,{...reciprocal,expires:Date.now()-1000}))
+  assert.deepEqual((await read()).interests, [reciprocal])
+  await denied(save('interests', reciprocal, { ...reciprocal, expires: Date.now() - 1000 }))
   console.log('PASS private interest, mismatch, reciprocal match, withdrawal')
 
-  const delta=async (id,edit)=>{
+  const delta = async (id, edit) => {
     await as(id)
-    const before=await read()
-    const after=structuredClone(before)
-    edit(after,after.profiles.find(o=>o.id===id))
-    return apply(changesFor(before,after,id))
+    const before = await read()
+    const after = structuredClone(before)
+    edit(
+      after,
+      after.profiles.find((o) => o.id === id),
+    )
+    return apply(changesFor(before, after, id))
   }
-  const plan=createEvent({owner:founder,participants:[friend],start:later,title:'Picnic',duration:60,checklist:['Bring snacks']})
+  const plan = createEvent({
+    owner: founder,
+    participants: [friend],
+    start: later,
+    title: 'Picnic',
+    duration: 60,
+    checklist: ['Bring snacks'],
+  })
   await as(a)
-  await denied(save('events',undefined,createEvent({owner:founder,participants:[other],start:later,title:'Private event',duration:30})))
-  await save('events',undefined,plan)
+  await denied(
+    save(
+      'events',
+      undefined,
+      createEvent({
+        owner: founder,
+        participants: [other],
+        start: later,
+        title: 'Private event',
+        duration: 30,
+      }),
+    ),
+  )
+  await save('events', undefined, plan)
   await as(c)
-  assert.deepEqual((await read()).events,[])
-  await denied(save('events',plan,undefined),'40001')
+  assert.deepEqual((await read()).events, [])
+  await denied(save('events', plan, undefined), '40001')
   await as(b)
-  await denied(save('events',plan,undefined))
-  await denied(save('events',plan,{...plan,title:'Hijacked'}))
-  await denied(save('events',plan,post(plan,a,'Fake message')))
-  await denied(save('events',plan,{...plan,rsvp:{[a]:'declined'}}))
-  const confirmed=rsvpTo(plan,b,'going')
-  const chat=post(confirmed,b,'Hello!',{announcement:false})
-  await denied(save('events',plan,{...chat,messages:[{...chat.messages[0],announcement:true}]}))
-  const result=await save('events',plan,chat)
-  assert.deepEqual(result.events[0],JSON.parse(JSON.stringify(chat)))
-  const react=structuredClone(chat)
-  react.messages[0].reactions['👍']=[b]
-  await save('events',chat,react)
+  await denied(save('events', plan, undefined))
+  await denied(save('events', plan, { ...plan, title: 'Hijacked' }))
+  await denied(save('events', plan, post(plan, a, 'Fake message')))
+  await denied(save('events', plan, { ...plan, rsvp: { [a]: 'declined' } }))
+  const confirmed = rsvpTo(plan, b, 'going')
+  const chat = post(confirmed, b, 'Hello!', { announcement: false })
+  await denied(save('events', plan, { ...chat, messages: [{ ...chat.messages[0], announcement: true }] }))
+  const result = await save('events', plan, chat)
+  assert.deepEqual(result.events[0], JSON.parse(JSON.stringify(chat)))
+  const react = structuredClone(chat)
+  react.messages[0].reactions['👍'] = [b]
+  await save('events', chat, react)
   await as(a)
-  await denied(save('events',react,chat))
-  const poll={id:uuid(),title:'When?',author:a,options:['Morning','Afternoon'],multiple:false,anonymous:true,closed:false,votes:{}}
-  const event={...react,polls:[poll]}
-  await save('events',react,event)
-  const cast=castVote(event,a,poll.id,0)
-  await save('events',event,cast)
+  await denied(save('events', react, chat))
+  const poll = {
+    id: uuid(),
+    title: 'When?',
+    author: a,
+    options: ['Morning', 'Afternoon'],
+    multiple: false,
+    anonymous: true,
+    closed: false,
+    votes: {},
+  }
+  const event = { ...react, polls: [poll] }
+  await save('events', react, event)
+  const cast = castVote(event, a, poll.id, 0)
+  await save('events', event, cast)
   await as(b)
-  const masked=(await read()).events[0]
-  assert.ok(!Object.hasOwn(masked.polls[0].votes,a))
-  assert.deepEqual(Object.values(masked.polls[0].votes),[[0]])
-  const voted=castVote(masked,b,poll.id,1)
-  await save('events',masked,voted)
-  const cheat=structuredClone(voted)
-  cheat.polls[0].votes[b]=[1,0]
-  await denied(save('events',voted,cheat))
+  const masked = (await read()).events[0]
+  assert.ok(!Object.hasOwn(masked.polls[0].votes, a))
+  assert.deepEqual(Object.values(masked.polls[0].votes), [[0]])
+  const voted = castVote(masked, b, poll.id, 1)
+  await save('events', masked, voted)
+  const cheat = structuredClone(voted)
+  cheat.polls[0].votes[b] = [1, 0]
+  await denied(save('events', voted, cheat))
   await as(a)
-  const complete=(await read()).events[0]
-  assert.deepEqual(complete.polls[0].votes[a],[0])
-  assert.equal(Object.keys(complete.polls[0].votes).length,2)
+  const complete = (await read()).events[0]
+  assert.deepEqual(complete.polls[0].votes[a], [0])
+  assert.equal(Object.keys(complete.polls[0].votes).length, 2)
   console.log('PASS private event participants, RSVP, chat, reactions, anonymous ballots')
-  const expense={id:uuid(),by:a,payer:a,title:'Lunch',category:'Food',amount:1000,estimated:false,method:'equal',shares:{[a]:500,[b]:500}}
-  const paid={...complete,expenses:[expense]}
-  await save('events',complete,paid)
+  const expense = {
+    id: uuid(),
+    by: a,
+    payer: a,
+    title: 'Lunch',
+    category: 'Food',
+    amount: 1000,
+    estimated: false,
+    method: 'equal',
+    shares: { [a]: 500, [b]: 500 },
+  }
+  const paid = { ...complete, expenses: [expense] }
+  await save('events', complete, paid)
   await as(b)
-  const ledger=(await read()).events[0]
-  await denied(save('events',ledger,{...ledger,expenses:[]}))
-  const transfer={from:b,to:a,amount:500}
-  await save('events',ledger,{...ledger,settlements:[transfer]})
+  const ledger = (await read()).events[0]
+  await denied(save('events', ledger, { ...ledger, expenses: [] }))
+  const transfer = { from: b, to: a, amount: 500 }
+  await save('events', ledger, { ...ledger, settlements: [transfer] })
   await as(a)
-  const settled=(await read()).events[0]
-  await denied(save('events',settled,{...settled,expenses:[{...expense,amount:2000}]}))
-  await denied(save('events',settled,{...settled,settlements:[{...transfer,from:c}]}))
-  const memory={...settled,status:'completed',caption:'Lovely day'}
-  await save('events',settled,memory)
+  const settled = (await read()).events[0]
+  await denied(save('events', settled, { ...settled, expenses: [{ ...expense, amount: 2000 }] }))
+  await denied(save('events', settled, { ...settled, settlements: [{ ...transfer, from: c }] }))
+  const memory = { ...settled, status: 'completed', caption: 'Lovely day' }
+  await save('events', settled, memory)
   await as(b)
-  assert.equal((await read()).events[0].caption,undefined)
-  await delta(b,d=>{d.events[0]=post(d.events[0],b,'Thank you!')})
+  assert.equal((await read()).events[0].caption, undefined)
+  await delta(b, (d) => {
+    d.events[0] = post(d.events[0], b, 'Thank you!')
+  })
   await as(a)
-  assert.equal((await read()).events[0].caption,memory.caption)
-  await delta(a,(_,me)=>{me.privacy.memories=true})
+  assert.equal((await read()).events[0].caption, memory.caption)
+  await delta(a, (_, me) => {
+    me.privacy.memories = true
+  })
   await as(b)
-  assert.equal((await read()).events[0].caption,memory.caption)
-  assert.equal((await read()).profiles.find(p=>p.id===a).privacy.memories,true)
+  assert.equal((await read()).events[0].caption, memory.caption)
+  assert.equal((await read()).profiles.find((p) => p.id === a).privacy.memories, true)
   console.log('PASS expense validation, settlements, opt-in captions')
 
-  const circle={id:uuid(),owner:a,name:'Walks',members:[a],invited:[b],color:'var(--lime)',preferences:[]}
+  const circle = {
+    id: uuid(),
+    owner: a,
+    name: 'Walks',
+    members: [a],
+    invited: [b],
+    color: 'var(--lime)',
+    preferences: [],
+  }
   await as(a)
-  await denied(save('circles',undefined,{...circle,members:[a,b],invited:[]}))
-  await denied(save('circles',undefined,{...circle,color:'url(external)'}))
-  await save('circles',undefined,circle)
-  const item={id:uuid(),title:'Stargazing',notes:'A clear night',votes:[],done:false}
-  const bucket={id:uuid(),owner:a,title:'Adventures',circle:circle.id,friends:[],items:[item]}
-  await save('buckets',undefined,bucket)
+  await denied(save('circles', undefined, { ...circle, members: [a, b], invited: [] }))
+  await denied(save('circles', undefined, { ...circle, color: 'url(external)' }))
+  await save('circles', undefined, circle)
+  const item = { id: uuid(), title: 'Stargazing', notes: 'A clear night', votes: [], done: false }
+  const bucket = {
+    id: uuid(),
+    owner: a,
+    title: 'Adventures',
+    circle: circle.id,
+    friends: [],
+    items: [item],
+  }
+  await save('buckets', undefined, bucket)
   await as(b)
-  assert.deepEqual((await read()).buckets,[])
-  await denied(save('circles',circle,{...circle,name:'Rename'}))
-  const joined={...circle,members:[a,b],invited:[]}
-  assert.deepEqual((await save('circles',circle,joined)).buckets,[bucket])
-  await denied(save('buckets',bucket,{...bucket,title:'Rename'}))
-  await denied(save('buckets',bucket,{...bucket,items:[]}))
-  await denied(save('buckets',bucket,{...bucket,items:[{...item,votes:[a,b]}]}))
-  await denied(save('buckets',bucket,{...bucket,items:[{...item,votes:[b,b]}]}))
-  const popular={...bucket,items:[{...item,votes:[b]}]}
-  await save('buckets',bucket,popular)
+  assert.deepEqual((await read()).buckets, [])
+  await denied(save('circles', circle, { ...circle, name: 'Rename' }))
+  const joined = { ...circle, members: [a, b], invited: [] }
+  assert.deepEqual((await save('circles', circle, joined)).buckets, [bucket])
+  await denied(save('buckets', bucket, { ...bucket, title: 'Rename' }))
+  await denied(save('buckets', bucket, { ...bucket, items: [] }))
+  await denied(save('buckets', bucket, { ...bucket, items: [{ ...item, votes: [a, b] }] }))
+  await denied(save('buckets', bucket, { ...bucket, items: [{ ...item, votes: [b, b] }] }))
+  const popular = { ...bucket, items: [{ ...item, votes: [b] }] }
+  await save('buckets', bucket, popular)
   await as(a)
-  assert.deepEqual((await read()).buckets,[popular])
+  assert.deepEqual((await read()).buckets, [popular])
   await as(c)
-  assert.deepEqual((await read()).circles,[])
-  assert.deepEqual((await read()).buckets,[])
+  assert.deepEqual((await read()).circles, [])
+  assert.deepEqual((await read()).buckets, [])
   await as(b)
-  assert.deepEqual((await save('circles',joined,{...joined,members:[a]})).buckets,[])
-  await delta(a,d=>{d.buckets=[];d.circles=[]})
-  assert.deepEqual((await read()).buckets,[])
+  assert.deepEqual((await save('circles', joined, { ...joined, members: [a] })).buckets, [])
+  await delta(a, (d) => {
+    d.buckets = []
+    d.circles = []
+  })
+  assert.deepEqual((await read()).buckets, [])
   console.log('PASS Circle consent, shared lists, one vote per person, revocation')
-  const drop={id:uuid(),owner:a,title:'Brunch',activity:'Coffee',area:'',start:later,expires:later,budget:10,capacity:1,invited:[b],joined:[]}
-  await denied(save('drops',undefined,{...drop,invited:[c]}))
-  await save('drops',undefined,drop)
+  const drop = {
+    id: uuid(),
+    owner: a,
+    title: 'Brunch',
+    activity: 'Coffee',
+    area: '',
+    start: later,
+    expires: later,
+    budget: 10,
+    capacity: 1,
+    invited: [b],
+    joined: [],
+  }
+  await denied(save('drops', undefined, { ...drop, invited: [c] }))
+  await save('drops', undefined, drop)
   await as(b)
-  await denied(save('drops',drop,{...drop,capacity:100}))
-  const acceptedDrop={...drop,joined:[b]}
-  await save('drops',drop,acceptedDrop)
-  await save('drops',acceptedDrop,drop)
+  await denied(save('drops', drop, { ...drop, capacity: 100 }))
+  const acceptedDrop = { ...drop, joined: [b] }
+  await save('drops', drop, acceptedDrop)
+  await save('drops', acceptedDrop, drop)
   await as(a)
-  const expiredDrop={...drop,expires:Date.now()-60000}
-  await save('drops',drop,expiredDrop)
+  const expiredDrop = { ...drop, expires: Date.now() - 60000 }
+  await save('drops', drop, expiredDrop)
   await as(b)
-  await denied(save('drops',expiredDrop,{...expiredDrop,joined:[b]}))
+  await denied(save('drops', expiredDrop, { ...expiredDrop, joined: [b] }))
   console.log('PASS scoped Drop-In, join, leave, expiration')
-  const host={id:a,name:founder.name,avatar:founder.avatar,hours:[later]}
-  const guest={id:c,name:other.name,avatar:other.avatar,hours:[later],vote:'coffee'}
-  const room={id:uuid(),owner:a,token:uuid(),name:'Weekend',description:'A little outing',first:'2031-05-20',days:2,duration:60,
-    zone:'UTC',options:['coffee','tea'],low:0,high:10,expires:later,closed:false,members:[host]}
+  const host = { id: a, name: founder.name, avatar: founder.avatar, hours: [later] }
+  const guest = { id: c, name: other.name, avatar: other.avatar, hours: [later], vote: 'coffee' }
+  const room = {
+    id: uuid(),
+    owner: a,
+    token: uuid(),
+    name: 'Weekend',
+    description: 'A little outing',
+    first: '2031-05-20',
+    days: 2,
+    duration: 60,
+    zone: 'UTC',
+    options: ['coffee', 'tea'],
+    low: 0,
+    high: 10,
+    expires: later,
+    closed: false,
+    members: [host],
+  }
   await as(a)
-  await save('rooms',undefined,room)
-  const ticket=[room.id,room.token]
+  await save('rooms', undefined, room)
+  const ticket = [room.id, room.token]
   await as(c)
-  assert.deepEqual((await read()).rooms,[])
-  assert.deepEqual((await read(room.id,uuid())).rooms,[])
-  const preview=(await read(...ticket)).rooms[0]
-  assert.deepEqual(preview.members,[])
-  await denied(save('rooms',preview,{...preview,members:[guest]}),'40001')
-  await denied(save('rooms',preview,{...preview,members:[{...guest,vote:'fake'}]},...ticket))
-  await denied(save('rooms',preview,{...preview,members:[host]},...ticket))
-  const resultRoom=(await save('rooms',preview,{...preview,members:[guest]},...ticket)).rooms[0]
-  assert.deepEqual(resultRoom.members,[host,guest])
-  const memberView=(await read()).rooms[0]
-  assert.equal(memberView.token,'')
-  await denied(save('rooms',memberView,{...memberView,members:[{...host,hours:[]},guest]}))
-  await denied(save('rooms',memberView,{...memberView,closed:true}))
+  assert.deepEqual((await read()).rooms, [])
+  assert.deepEqual((await read(room.id, uuid())).rooms, [])
+  const preview = (await read(...ticket)).rooms[0]
+  assert.deepEqual(preview.members, [])
+  await denied(save('rooms', preview, { ...preview, members: [guest] }), '40001')
+  await denied(save('rooms', preview, { ...preview, members: [{ ...guest, vote: 'fake' }] }, ...ticket))
+  await denied(save('rooms', preview, { ...preview, members: [host] }, ...ticket))
+  const resultRoom = (await save('rooms', preview, { ...preview, members: [guest] }, ...ticket)).rooms[0]
+  assert.deepEqual(resultRoom.members, [host, guest])
+  const memberView = (await read()).rooms[0]
+  assert.equal(memberView.token, '')
+  await denied(save('rooms', memberView, { ...memberView, members: [{ ...host, hours: [] }, guest] }))
+  await denied(save('rooms', memberView, { ...memberView, closed: true }))
   await as(a)
-  const rotated={...room,token:uuid()}
-  await save('rooms',resultRoom,rotated)
+  const rotated = { ...room, token: uuid() }
+  await save('rooms', resultRoom, rotated)
   await as(c)
-  assert.deepEqual((await read(...ticket)).rooms,[])
-  const guestPreview=(await read(room.id,rotated.token)).rooms[0]
-  await save('rooms',guestPreview,{...guestPreview,members:[guest]},room.id,rotated.token)
-  const plan2=createEvent({owner:founder,participants:[other],start:later,title:'From room',duration:60})
-  await delta(a,d=>{
+  assert.deepEqual((await read(...ticket)).rooms, [])
+  const guestPreview = (await read(room.id, rotated.token)).rooms[0]
+  await save('rooms', guestPreview, { ...guestPreview, members: [guest] }, room.id, rotated.token)
+  const plan2 = createEvent({
+    owner: founder,
+    participants: [other],
+    start: later,
+    title: 'From room',
+    duration: 60,
+  })
+  await delta(a, (d) => {
     d.events.unshift(plan2)
-    d.rooms[0].eventId=plan2.id
-    d.rooms[0].closed=true
+    d.rooms[0].eventId = plan2.id
+    d.rooms[0].closed = true
   })
   await as(c)
-  assert.deepEqual((await read(room.id,rotated.token)).rooms,[])
-  assert.equal((await read()).events[0].id,plan2.id)
+  assert.deepEqual((await read(room.id, rotated.token)).rooms, [])
+  assert.equal((await read()).events[0].id, plan2.id)
   console.log('PASS invite preview, token, self-only ballot, removal, rotation, room to event')
-  const deck=cards.slice(0,4)
+  const deck = cards.slice(0, 4)
   await as(a)
-  await denied(open([a],deck))
-  await denied(open([a,b,b],deck))
-  await denied(open([b,c],deck))
-  await denied(open([a,b,c],deck))
-  await denied(open([a,b],[]))
-  await denied(open([a,b],cards.slice(0,6)))
-  await denied(open([a,b],[deck[1],deck[1]]))
-  await denied(open([a,b],['unlisted']))
-  const withdrawn=await open([a,b],deck)
+  await denied(open([a], deck))
+  await denied(open([a, b, b], deck))
+  await denied(open([b, c], deck))
+  await denied(open([a, b, c], deck))
+  await denied(open([a, b], []))
+  await denied(open([a, b], cards.slice(0, 6)))
+  await denied(open([a, b], [deck[1], deck[1]]))
+  await denied(open([a, b], ['unlisted']))
+  const withdrawn = await open([a, b], deck)
   await as(c)
-  assert.deepEqual(await rounds(),[])
+  assert.deepEqual(await rounds(), [])
   await denied(closeSession(withdrawn))
-  await denied(castSession(withdrawn,[1,1,1,1]))
+  await denied(castSession(withdrawn, [1, 1, 1, 1]))
   await as(b)
   await closeSession(withdrawn)
-  assert.deepEqual(await rounds(),[])
+  assert.deepEqual(await rounds(), [])
   await as(a)
-  const cancelled=await open([a,b],deck)
+  const cancelled = await open([a, b], deck)
   await closeSession(cancelled)
-  await denied(castSession(cancelled,[1,1,1,1]))
-  const round=await open([b,a],deck,later,later+7200000)
-  const initial=(await rounds())[0]
-  assert.deepEqual(initial.members,[b,a])
-  assert.equal(initial.owner,a)
-  assert.deepEqual(initial.deck,deck)
-  assert.equal(initial.start,later)
-  assert.equal(initial.end,later+7200000)
-  assert.deepEqual(initial.voted,[])
-  assert.equal(initial.totals,undefined)
-  await denied(castSession(round,[1,2,0]))
-  await denied(castSession(round,[1,2,1,-1]))
-  await denied(castSession(round,[1,2,1,3]))
-  await denied(castSession(round,[1,2,1,0.5]))
-  await denied(castSession(round,[1,2,1,'1']))
-  await castSession(round,[1,2,0,0])
-  await denied(castSession(round,[2,2,2,2]))
+  await denied(castSession(cancelled, [1, 1, 1, 1]))
+  const round = await open([b, a], deck, later, later + 7200000)
+  const initial = (await rounds())[0]
+  assert.deepEqual(initial.members, [b, a])
+  assert.equal(initial.owner, a)
+  assert.deepEqual(initial.deck, deck)
+  assert.equal(initial.start, later)
+  assert.equal(initial.end, later + 7200000)
+  assert.deepEqual(initial.voted, [])
+  assert.equal(initial.totals, undefined)
+  await denied(castSession(round, [1, 2, 0]))
+  await denied(castSession(round, [1, 2, 1, -1]))
+  await denied(castSession(round, [1, 2, 1, 3]))
+  await denied(castSession(round, [1, 2, 1, 0.5]))
+  await denied(castSession(round, [1, 2, 1, '1']))
+  await castSession(round, [1, 2, 0, 0])
+  await denied(castSession(round, [2, 2, 2, 2]))
   await as(b)
-  assert.deepEqual(await rounds(),[{...initial,voted:[a]}])
-  await castSession(round,[1,0,0,2])
+  assert.deepEqual(await rounds(), [{ ...initial, voted: [a] }])
+  await castSession(round, [1, 0, 0, 2])
   await denied(closeSession(round))
-  await denied(castSession(round,[2,2,2,2]))
-  const final={...initial,voted:[b,a],totals:[
-    {interested:2,points:2},{interested:1,points:2},{interested:0,points:0},{interested:1,points:2}
-  ]}
-  assert.deepEqual(await rounds(),[final])
+  await denied(castSession(round, [2, 2, 2, 2]))
+  const final = {
+    ...initial,
+    voted: [b, a],
+    totals: [
+      { interested: 2, points: 2 },
+      { interested: 1, points: 2 },
+      { interested: 0, points: 0 },
+      { interested: 1, points: 2 },
+    ],
+  }
+  assert.deepEqual(await rounds(), [final])
   await as(a)
-  assert.deepEqual(await rounds(),[final])
+  assert.deepEqual(await rounds(), [final])
   await denied(closeSession(round))
   await as(c)
-  assert.deepEqual(await rounds(),[])
-  console.log('PASS immutable group Vibe Match ballots, full-participation totals, authorization and withdrawal')
-  await delta(a,(workspace,actor)=>block(workspace,actor,b))
+  assert.deepEqual(await rounds(), [])
+  console.log(
+    'PASS immutable group Vibe Match ballots, full-participation totals, authorization and withdrawal',
+  )
+  await delta(a, (workspace, actor) => block(workspace, actor, b))
   await as(b)
-  const blocked=await read()
-  assert.deepEqual(await rounds(),[])
-  assert.deepEqual(blocked.links,[])
-  assert.deepEqual(blocked.drops,[])
-  assert.deepEqual(blocked.interests,[])
-  assert.deepEqual(blocked.events,[])
-  assert.ok(!blocked.profiles.some(p=>p.id===a))
-  await denied(save('links',undefined,{from:b,to:a,accepted:false}))
+  const blocked = await read()
+  assert.deepEqual(await rounds(), [])
+  assert.deepEqual(blocked.links, [])
+  assert.deepEqual(blocked.drops, [])
+  assert.deepEqual(blocked.interests, [])
+  assert.deepEqual(blocked.events, [])
+  assert.ok(!blocked.profiles.some((p) => p.id === a))
+  await denied(save('links', undefined, { from: b, to: a, accepted: false }))
   console.log('PASS blocking and access revocation')
 }
-try{
+try {
   await check()
-} catch(e) {
-  console.error(e.message,e.code,e.where??'',e.position??'',e.internalQuery??'',e.stack?.split('\n').slice(-4).join('\n'))
-  process.exitCode=1
+} catch (e) {
+  console.error(
+    e.message,
+    e.code,
+    e.where ?? '',
+    e.position ?? '',
+    e.internalQuery ?? '',
+    e.stack?.split('\n').slice(-4).join('\n'),
+  )
+  process.exitCode = 1
 } finally {
   await db.close()
 }

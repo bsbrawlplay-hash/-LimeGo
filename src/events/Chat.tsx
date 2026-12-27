@@ -16,10 +16,12 @@ import {
   ChatCircleDotsIcon,
   UserMinusIcon,
   EyeSlashIcon,
+  FlagIcon,
 } from '@phosphor-icons/react'
 import { Avatar } from '../components/Avatar'
 import { editMessage, post, stickers, type Message, type Sticker } from './domain'
-import { Choice, Empty, stamp, type Session } from './shared'
+import { download } from './calendar'
+import { Choice, Empty, Modal, stamp, type Session } from './shared'
 import { LimySticker } from './Sticker'
 
 const replies = [
@@ -38,6 +40,7 @@ export function Chat({ session: s }: { session: Session }) {
   const [edit, setEdit] = useState<Message>()
   const [announce, setAnnounce] = useState(false)
   const [draft, setDraft] = useState('')
+  const [report, setReport] = useState<Message>()
   const [hidden, hide] = useState<string[]>([])
   const scroll = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -234,6 +237,15 @@ export function Chat({ session: s }: { session: Session }) {
                           <EyeSlashIcon />
                         </button>
                       )}
+                      {!mine && (
+                        <button
+                          aria-label="Prepare message report"
+                          title="Prepare message report"
+                          onClick={() => setReport(m)}
+                        >
+                          <FlagIcon />
+                        </button>
+                      )}
                       {!mine && s.onBlock && person && (
                         <button
                           aria-label={'Block ' + person.name}
@@ -253,6 +265,45 @@ export function Chat({ session: s }: { session: Session }) {
           )
         })}
       </div>
+      {report && (
+        <Modal title="Prepare a report" close={() => setReport(undefined)}>
+          <p>
+            Save a private copy of this message and your note to share with the organizer. Nothing is sent
+            automatically.
+          </p>
+          <blockquote>
+            <b>{name(report.author)}</b>
+            <p>{report.text || report.sticker + ' Limy'}</p>
+          </blockquote>
+          <form
+            onSubmit={(ev) => {
+              ev.preventDefault()
+              const note = String(new FormData(ev.currentTarget).get('note') ?? '')
+              const record = [
+                'FreeWhen message report',
+                'Plan · ' + e.title,
+                'Message · ' + report.id,
+                'Time · ' + new Date(report.at).toISOString(),
+                'Author · ' + name(report.author),
+                report.text || report.sticker + ' Limy',
+                '',
+                'Note',
+                note,
+              ]
+              download('freewhen-report.txt', record.join('\n'), 'text/plain')
+              setReport(undefined)
+            }}
+          >
+            <label>
+              Your note
+              <textarea maxLength={1200} name="note" rows={3} />
+            </label>
+            <button className="ev-btn" type="submit">
+              Download report
+            </button>
+          </form>
+        </Modal>
+      )}
       {newItems && (
         <button className="ev-link" onClick={down}>
           Latest messages ↓

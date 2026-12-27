@@ -79,7 +79,10 @@ function Details(props: EventPageProps) {
     confirm: (question, button, action) => setCheck({ question, button, action }),
   }
   const unread = unreadCount(e, viewer.id)
-  const shareLink = new URL('/event/' + encodeURIComponent(e.id)+'?'+(props.mode??'local')+'=1', location.origin).href
+  const shareLink = new URL(
+    '/event/' + encodeURIComponent(e.id) + '?' + (props.mode ?? 'local') + '=1',
+    location.origin,
+  ).href
   const going = e.participants.filter((p) => e.rsvp[p.id] === 'going').length
   useEffect(() => {
     let timer = 0
@@ -193,7 +196,10 @@ function Details(props: EventPageProps) {
       {modal === 'share' && (
         <Modal title="Share this plan" close={close}>
           <p>
-            {props.mode==='cloud'?'Only invited accounts can open this link.':'This local link opens for invited profiles on this browser only.'} No event details are included in the link.
+            {props.mode === 'cloud'
+              ? 'Only invited accounts can open this link.'
+              : 'This local link opens for invited profiles on this browser only.'}{' '}
+            No event details are included in the link.
           </p>
           <label>
             Plan link
@@ -345,7 +351,7 @@ function Overview({ session: s, invite }: { session: Session; invite: () => void
         )}
       </div>
       <div className="ev-stack">
-        <Weather start={e.start} zone={viewerZone??Intl.DateTimeFormat().resolvedOptions().timeZone}/>
+        <Weather start={e.start} zone={viewerZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} />
         {active && (
           <div className="ev-panel ev-rsvp">
             <h3>Can you make it?</h3>
@@ -467,7 +473,7 @@ function Edit({ session: s, close }: { session: Session; close: () => void }) {
               ...e,
               title: get('title'),
               description: get('description'),
-              location: s.locationAllowed===false&&get('keep')?e.location:get('location'),
+              location: s.locationAllowed === false && get('keep') ? e.location : get('location'),
               duration: Number(get('duration')),
               start: get('start') === start ? e.start : parseTime(get('start'), viewerZone),
               cover,
@@ -504,10 +510,22 @@ function Edit({ session: s, close }: { session: Session; close: () => void }) {
             />
           </label>
         </div>
-        {s.locationAllowed!==false?<label>
+        {s.locationAllowed !== false ? (
+          <label>
             Meeting point
             <input name="location" maxLength={220} defaultValue={e.location} />
-          </label>:<><small>Meeting point sharing is off in Settings.</small>{e.location&&<label><input name="keep" type="checkbox" defaultChecked/>Keep existing meeting point</label>}</>}
+          </label>
+        ) : (
+          <>
+            <small>Meeting point sharing is off in Settings.</small>
+            {e.location && (
+              <label>
+                <input name="keep" type="checkbox" defaultChecked />
+                Keep existing meeting point
+              </label>
+            )}
+          </>
+        )}
         <div className="ev-row">
           {(['Coast', 'Camp', 'Supper'] as Cover[]).map((c) => (
             <Choice key={c} value={c} selected={c === cover} onClick={() => setCover(c)} />

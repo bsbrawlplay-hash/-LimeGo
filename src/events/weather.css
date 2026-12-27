@@ -1,15 +1,74 @@
-.ev-weather h3{display:flex;gap:10px;align-items:center}
-.ev-weather h3 svg{flex:none;background:var(--lemon);border-radius:50%;padding:7px;width:42px;height:42px}
-.ev-weather form,.ev-weather label,.ev-weather-readout>div{display:grid;gap:11px;grid-template-columns:minmax(0,1fr)}
-.ev-weather label{font-weight:760;font-size:14px;gap:6px}
-.ev-weather input{min-width:0;width:100%;border:1px solid var(--ev-rule);border-radius:13px;font-size:15px;color:inherit;background:var(--cream);padding:11px}
-.ev-weather summary{font-weight:760;cursor:pointer;padding:10px 0;line-height:1.38}
-.ev-weather summary svg{color:var(--forest);font-size:1.32em}
-.ev-coordinate{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:8px}
-.ev-weather-readout:empty{display:none}
-.ev-weather-readout>div{padding:16px;background:color-mix(in srgb,var(--blue) 32%,white);border-radius:18px}
-.ev-weather-readout>strong{font-size:16px}
-.ev-weather-readout>small+div{margin-top:9px}
-.ev-page .ev-weather a{font:inherit;text-decoration:underline;text-underline-offset:.2em}
-.ev-weather .ev-choice{border-radius:17px;text-align:left;justify-content:start}
-
+.ev-weather h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ev-weather h3 svg {
+  flex: none;
+  background: var(--lemon);
+  border-radius: 50%;
+  padding: 7px;
+  width: 42px;
+  height: 42px;
+}
+.ev-weather form,
+.ev-weather label,
+.ev-weather-readout > div {
+  display: grid;
+  gap: 11px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ev-weather label {
+  font-weight: 760;
+  font-size: 14px;
+  gap: 6px;
+}
+.ev-weather input {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--ev-rule);
+  border-radius: 13px;
+  font-size: 15px;
+  color: inherit;
+  background: var(--cream);
+  padding: 11px;
+}
+.ev-weather summary {
+  font-weight: 760;
+  cursor: pointer;
+  padding: 10px 0;
+  line-height: 1.38;
+}
+.ev-weather summary svg {
+  color: var(--forest);
+  font-size: 1.32em;
+}
+.ev-coordinate {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+  gap: 8px;
+}
+.ev-weather-readout:empty {
+  display: none;
+}
+.ev-weather-readout > div {
+  padding: 16px;
+  background: color-mix(in srgb, var(--blue) 32%, white);
+  border-radius: 18px;
+}
+.ev-weather-readout > strong {
+  font-size: 16px;
+}
+.ev-weather-readout > small + div {
+  margin-top: 9px;
+}
+.ev-page .ev-weather a {
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ev-weather .ev-choice {
+  border-radius: 17px;
+  text-align: left;
+  justify-content: start;
+}

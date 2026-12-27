@@ -116,7 +116,9 @@ async function walkthrough(page) {
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
   assert.ok(!page.url().includes('#room'))
-  console.log('PASS — Limy, local sign-in options, guest room, drag, confirmation, persistence and snapshot')
+  console.log(
+    'PASS — Limy, local sign-in options, guest room, drag, confirmation, persistence and snapshot',
+  )
   await page.getByRole('link', { name: 'See how it works' }).click()
   const grid = page.locator('#calendar-demo')
   await page.waitForFunction(

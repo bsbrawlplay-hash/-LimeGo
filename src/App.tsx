@@ -7,15 +7,15 @@ import { friendNames, Avatar } from './components/Avatar'
 import { AvailabilityDemo, GuestPlanner } from './planning'
 import { FreeNow } from './sections/FreeNow'
 import { Closing, FAQ, GuestSection, Match } from './sections/Story'
-import { VibeMatch,Roulette,type DiscoveryProps } from './discovery'
-import { cloudReady,AccountAccess } from './app/access'
-import { chooseMode,intent } from './app/context'
+import { VibeMatch, Roulette, type DiscoveryProps } from './discovery'
+import { cloudReady, AccountAccess } from './app/access'
+import { chooseMode, intent } from './app/context'
 import { useChoreography } from './motion'
 
-const activitiesForGuests=(vibe:boolean):DiscoveryProps=>({
-  onPlan:a=>intent('plan',a.id,vibe),
-  onSave:a=>intent('save',a.id,vibe),
-  onBucket:a=>intent('bucket',a.id,vibe)
+const activitiesForGuests = (vibe: boolean): DiscoveryProps => ({
+  onPlan: (a) => intent('plan', a.id, vibe),
+  onSave: (a) => intent('save', a.id, vibe),
+  onBucket: (a) => intent('bucket', a.id, vibe),
 })
 type Overlay = 'planner' | 'sign-in' | null
 
@@ -45,18 +45,31 @@ function SignIn({ close, start }: { close: () => void; start: () => void }) {
         <button className="close" onClick={close} aria-label="Close sign-in">
           <XIcon size={22} weight="bold" />
         </button>
-        {cloudReady?<AccountAccess guest={start}/>:<><div className="portrait-stack">
-          {[1, 0, 3].map((i) => (
-            <Avatar key={i} index={i} size={68} />
-          ))}
-        </div>
-        <h2 id="sign-title">Ready to go?</h2>
-        <p>Sign-in isn’t configured on this site. Save plans in this browser with a local profile, or explore with a sample crew.</p>
-        <div className="signin-links">
-          <Action onClick={()=>chooseMode('local')}>Open FreeWhen</Action>
-          <button type="button" onClick={start}>Plan as a guest</button>
-          <button type="button" onClick={()=>chooseMode('demo')}>Explore sample crew</button>
-        </div></>}
+        {cloudReady ? (
+          <AccountAccess guest={start} />
+        ) : (
+          <>
+            <div className="portrait-stack">
+              {[1, 0, 3].map((i) => (
+                <Avatar key={i} index={i} size={68} />
+              ))}
+            </div>
+            <h2 id="sign-title">Ready to go?</h2>
+            <p>
+              Sign-in isn’t configured on this site. Save plans in this browser with a local profile, or
+              explore with a sample crew.
+            </p>
+            <div className="signin-links">
+              <Action onClick={() => chooseMode('local')}>Open FreeWhen</Action>
+              <button type="button" onClick={start}>
+                Plan as a guest
+              </button>
+              <button type="button" onClick={() => chooseMode('demo')}>
+                Explore sample crew
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </dialog>
   )
@@ -112,11 +125,25 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
       <div className="hero-content wrap">
         <div className="hero-copy">
           <div className="kicker hero-kicker">
-            <button type="button" aria-label="Wake up the sunshine" className="sunshine" onClick={e=>{
-              window.dispatchEvent(new Event('freewhen:celebrate'))
-              if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-                e.currentTarget.animate([{transform:'rotate(0)'},{transform:'scale(1.32) rotate(120deg)',offset:.45},{transform:'rotate(360deg)'}],{duration:690,easing:'ease-out'})
-            }}><Sun /></button>
+            <button
+              type="button"
+              aria-label="Wake up the sunshine"
+              className="sunshine"
+              onClick={(e) => {
+                window.dispatchEvent(new Event('freewhen:celebrate'))
+                if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                  e.currentTarget.animate(
+                    [
+                      { transform: 'rotate(0)' },
+                      { transform: 'scale(1.32) rotate(120deg)', offset: 0.45 },
+                      { transform: 'rotate(360deg)' },
+                    ],
+                    { duration: 690, easing: 'ease-out' },
+                  )
+              }}
+            >
+              <Sun />
+            </button>
             Make time for real life
           </div>
           <h1 id="headline">
@@ -144,12 +171,25 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
           <div className="friends">
             <div className="portrait-stack">
               {[0, 1, 2, 3].map((i) => (
-                <button className="ask-friend" key={i} type="button" onClick={()=>{
-                  window.dispatchEvent(new CustomEvent('freewhen:activity',{detail:['Coffee','Gaming','Food','Walking'][i]}))
-                  location.hash='features'
-                }} aria-label={'Join '+friendNames[i]+' in Free Now'}>
-                  <Avatar index={i} size={46}/>
-                  <span>{friendNames[i]} · {['Coffee, anyone?', 'Who’s gaming tonight?', 'Pizza at 7?', 'Let’s get outside!'][i]}</span>
+                <button
+                  className="ask-friend"
+                  key={i}
+                  type="button"
+                  onClick={() => {
+                    window.dispatchEvent(
+                      new CustomEvent('freewhen:activity', {
+                        detail: ['Coffee', 'Gaming', 'Food', 'Walking'][i],
+                      }),
+                    )
+                    location.hash = 'features'
+                  }}
+                  aria-label={'Join ' + friendNames[i] + ' in Free Now'}
+                >
+                  <Avatar index={i} size={46} />
+                  <span>
+                    {friendNames[i]} ·{' '}
+                    {['Coffee, anyone?', 'Who’s gaming tonight?', 'Pizza at 7?', 'Let’s get outside!'][i]}
+                  </span>
                 </button>
               ))}
             </div>
@@ -224,12 +264,12 @@ export function App() {
   return (
     <>
       <main>
-        <Journey/>
+        <Journey />
         <Hero open={setOverlay} />
         <FindTime />
         <FreeNow />
-        <VibeMatch {...activitiesForGuests(true)}/>
-        <Roulette {...activitiesForGuests(false)}/>
+        <VibeMatch {...activitiesForGuests(true)} />
+        <Roulette {...activitiesForGuests(false)} />
         <GuestSection start={start} />
         <Match />
         <FAQ />

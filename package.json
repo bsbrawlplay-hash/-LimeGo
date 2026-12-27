@@ -11,6 +11,9 @@
     "test:browser": "node tests/browser.mjs",
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\"",
     "test:backend": "node tests/backend.mjs",
+    "test:scene": "node tests/scene.mjs",
+    "test:auth": "node tests/auth.mjs",
+    "typecheck": "tsc --noEmit",
     "test:workspace": "node tests/workspace.mjs"
   },
   "dependencies": {

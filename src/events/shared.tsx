@@ -10,8 +10,8 @@ export type EventPageProps = {
   onChange: (event: PlanEvent) => void
   onBack: () => void
   onPassport: () => void
-  mode?: 'local'|'demo'|'cloud'
-  locationAllowed?:boolean
+  mode?: 'local' | 'demo' | 'cloud'
+  locationAllowed?: boolean
   viewerZone?: string
   shareMemories?: boolean
   onBlock?: (personId: string) => void

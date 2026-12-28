@@ -22,8 +22,10 @@ if (name === 'limy' || name === 'travel') {
   root.render(
     <Canvas
       flat
+      gl={{ alpha: true, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: true }}
       camera={{ position: [0, 0, 4], fov: 24 }}
       onCreated={({ gl }) => {
+        gl.setClearColor(0x000000, 0)
         gl.toneMapping = NeutralToneMapping
       }}
     >

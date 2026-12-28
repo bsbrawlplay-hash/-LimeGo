@@ -1,0 +1,229 @@
+/* Each visible print is an actual activity. Its image stays mounted as it comes forward. */
+.ds-vibe .ds-deck:has(.vm-pile)::before,
+.ds-vibe .ds-deck:has(.vm-pile)::after {
+  content: none;
+}
+.vm-pile {
+  position: relative;
+  isolation: isolate;
+  --fan: 7deg;
+  --offset: 5%;
+}
+.vm-pile .ds-card {
+  box-shadow:
+    0 4px 0 #e2e5db,
+    0 9px 18px -6px #123e3838,
+    0 16px 44px -18px #11484544;
+}
+.vm-pile .ds-active-card {
+  animation: none;
+}
+.vm-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.vm-upcoming {
+  --depth: calc(1 - var(--lift, 0));
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: center 62%;
+  transform: translate3d(calc(var(--offset) * var(--depth)), calc(-1.8% * var(--depth)), 0)
+    rotate(calc(var(--fan) * var(--depth))) scale(calc(1 - 0.035 * var(--depth)));
+  transition: transform 0.42s var(--spring);
+}
+.vm-upcoming[data-depth='2'] {
+  z-index: -1;
+  transform: translate3d(calc(var(--offset) * (1 - 2 * var(--depth))), -2%, 0)
+    rotate(calc(var(--fan) * (1 - 2 * var(--depth)))) scale(calc(0.965 - 0.035 * var(--depth)));
+}
+.vm-upcoming > .ds-card {
+  height: 100%;
+  overflow: hidden;
+}
+
+.vm-upcoming .ds-card-copy {
+  opacity: calc(1 - var(--depth) * 0.88);
+  transition: opacity 0.19s;
+}
+.vm-pile:has([data-dragging]) .vm-upcoming {
+  transition: none;
+}
+.vm-pile[data-advancing] .vm-upcoming {
+  --depth: 0;
+  transition: transform 0.31s cubic-bezier(0.28, 0.55, 0.24, 1.06);
+}
+.vm-pile .ds-swipe-area[data-flying] {
+  transition:
+    transform 0.31s cubic-bezier(0.28, 0.15, 0.64, 0.4),
+    opacity 0.17s 0.14s;
+}
+.vm-pile .ds-swipe-area[data-flying='0'] {
+  transform: translate3d(-125%, min(-5%, var(--y, 0px)), 0) rotate(-29deg);
+}
+.vm-pile .ds-swipe-area[data-flying='1'] {
+  transform: translate3d(125%, min(-5%, var(--y, 0px)), 0) rotate(29deg);
+}
+.vm-pile .ds-swipe-area[data-flying='2'] {
+  transform: translate3d(var(--x, 0px), -112%, 0) rotate(-6deg) scale(1.07);
+}
+.vm-pile .ds-card-image {
+  aspect-ratio: 1.62;
+}
+.vm-pile .ds-card-image > span {
+  inset: auto auto 5% 3%;
+  font-size: clamp(0.76rem, 0.98vw, 0.95rem);
+  padding: 0.49em 0.87em;
+}
+.vm-pile .ds-card-image .lg-toy {
+  height: 100%;
+  scale: 1.055;
+}
+.vm-favorite {
+  position: absolute;
+  top: 5%;
+  right: 3%;
+  width: 44px;
+  height: 44px;
+  background: var(--white);
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  border-radius: 50%;
+  box-shadow: 0 3px 6px #21452a1c;
+  z-index: 1;
+}
+.vm-favorite[aria-pressed='true'] {
+  color: #db373e;
+}
+.vm-favorite[aria-pressed='true'] svg {
+  animation: vm-pop 0.3s var(--spring);
+}
+.vm-progress {
+  display: flex;
+  gap: 5px;
+  margin: 4.7% 4.2% 0;
+}
+.vm-progress i {
+  flex: 1;
+  height: 5px;
+  border-radius: 10px;
+  background: #163b2915;
+}
+.vm-progress i[data-filled='true'] {
+  background: var(--forest);
+}
+.vm-pile .ds-card-copy {
+  padding-top: 3.8%;
+}
+.vm-pile .ds-card-copy h3 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.vm-pile .ds-decision {
+  z-index: 2;
+  transform: scale(calc(0.77 + var(--strength, 0) * 0.23));
+}
+.vm-pile .ds-decision b {
+  box-shadow:
+    0 0 0 5px var(--white),
+    0 8px 18px #143b2f42;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+.vm-pile .ds-decision b:first-child {
+  rotate: 12deg;
+}
+.vm-pile .ds-decision b:nth-child(2) {
+  color: #074522;
+}
+.vm-pile .ds-swipe-area .ds-decision b:last-child {
+  padding: 0;
+  color: #ffbf00;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 5px #cf7006) drop-shadow(0 8px 12px #86420d3d);
+}
+.vm-pile .ds-decision b:last-child svg {
+  display: block;
+  width: 2.7em;
+  height: 2.7em;
+  stroke: var(--white);
+  stroke-width: 9;
+}
+.vm-pile [data-flying] .ds-decision {
+  transform: scale(1);
+  animation: vm-pop 0.19s var(--spring);
+}
+.vm-pile .ds-burst {
+  z-index: 3;
+}
+.vm-pile .ds-burst i {
+  animation: vm-spark 0.31s ease-out both;
+  height: 14px;
+  width: 7px;
+  border-radius: 6px;
+}
+.ds-vibe .ds-choice-0 {
+  background: var(--peach);
+}
+.ds-vibe .ds-choice-2 {
+  background: var(--lemon);
+}
+.vm-result-art {
+  border-radius: clamp(15px, 1.5vw, 24px);
+  width: 100%;
+  height: clamp(154px, 16vw, 216px);
+  padding-bottom: 1rem;
+  background-image: radial-gradient(ellipse at 50% 50%, #ffffff75, transparent 75%);
+}
+.vm-result-art + .ds-crew {
+  margin-top: -1.34rem;
+  position: relative;
+}
+.vm-result-art .lg-toy {
+  animation: vm-pop 0.46s var(--spring);
+}
+.ds-vibe .ds-outcome .ds-burst {
+  z-index: 1;
+}
+@keyframes vm-pop {
+  from {
+    transform: scale(0.62) rotate(-6deg);
+  }
+  74% {
+    transform: scale(1.06);
+  }
+}
+@keyframes vm-spark {
+  from {
+    transform: translateY(-2.5rem) scale(0.4);
+    opacity: 0;
+  }
+  33% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-9rem) rotate(64deg);
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .vm-favorite:hover,
+  .ds-vibe .ds-choice:hover {
+    transform: translateY(-3px);
+  }
+}
+@container discovery (max-width: 460px) {
+  .vm-pile {
+    --fan: 4deg;
+    --offset: 2.25%;
+  }
+  .vm-pile .ds-card-image {
+    aspect-ratio: 1.48;
+  }
+}

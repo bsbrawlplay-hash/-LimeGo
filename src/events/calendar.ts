@@ -59,7 +59,7 @@ export function eventICS(e: PlanEvent, now = Date.now()) {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//FreeWhen//Plans//EN',
+    'PRODID:-//LimeGo//Plans//EN',
     'BEGIN:VEVENT',
     'UID:' + escapeText(e.id) + '@freewhen.local',
     'DTSTAMP:' + utc(now),

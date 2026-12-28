@@ -1,4 +1,4 @@
-# FreeWhen architecture
+# LimeGo architecture
 
 ## Navigation and rendering
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | [App](src/App.tsx), [sections](src/sections), [planning](src/planning) | Original landing story, Free Now sample, guest flow, wall-clock grid and snapshot codec |
 | [Components](src/components), [scene](src/scene), [journey](src/journey), [motion](src/motion.ts) | Shared identity, SVG portraits, procedural 3D, accessible interactions, intro and scroll-linked plane |
-| [Discovery](src/discovery) | Activity definitions, filtering and ranking, Vibe Match, Roulette and SVG art |
+| [Discovery](src/discovery) | Activity definitions, filtering and ranking, Vibe Match, Roulette and shared clay artwork |
 | [App](src/app) | Workspace shell, navigation, context, onboarding, dashboard, social features, plan creation, feedback and settings |
 | [Data](src/data) | Workspace model, local persistence, authentication, server patches and shared voting |
 | [Time](src/time), [rooms](src/rooms) | Recurrence, time conversion, group overlap, private room links, voting and event handoff |

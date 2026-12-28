@@ -1,3 +1,4 @@
+import { Control } from '../components/Controls'
 import { Fragment, useMemo, useState } from 'react'
 import { ArrowRightIcon, PlusIcon, LockIcon } from '@phosphor-icons/react'
 import { go, useApp, useTime } from '../app/context'
@@ -66,7 +67,8 @@ function CreateRoom({ close }: { close: () => void }) {
         <div className="ap-fields">
           <label>
             First day
-            <input
+            <Control
+              zone={me.zone}
               type="date"
               required
               min={today}
@@ -82,7 +84,8 @@ function CreateRoom({ close }: { close: () => void }) {
           </label>
           <label>
             Last day
-            <input
+            <Control
+              zone={me.zone}
               type="date"
               required
               min={first}
@@ -117,11 +120,27 @@ function CreateRoom({ close }: { close: () => void }) {
         <div className="ap-fields">
           <label>
             USD min per guest
-            <input name="low" required type="number" min={0} max={100000} defaultValue={0} />
+            <Control
+              zone={me.zone}
+              name="low"
+              required
+              type="number"
+              min={0}
+              max={100000}
+              defaultValue={0}
+            />
           </label>
           <label>
             USD max per guest
-            <input name="high" required type="number" min={0} max={100000} defaultValue={me.budget} />
+            <Control
+              zone={me.zone}
+              name="high"
+              required
+              type="number"
+              min={0}
+              max={100000}
+              defaultValue={me.budget}
+            />
           </label>
         </div>
         <label>

@@ -1,0 +1,249 @@
+.ap-dialog:has(.lg-quick) {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(520px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  border-radius: 30px 0 0 30px;
+  animation: lg-slide 0.27s var(--ease);
+  overflow: auto;
+}
+.ap-dialog:has(.lg-quick)::backdrop {
+  background: #102f254d;
+  backdrop-filter: blur(4px);
+  animation: lg-shade 0.2s ease;
+}
+@keyframes lg-shade {
+  from {
+    background: transparent;
+  }
+}
+@keyframes lg-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+.ap-sheet:has(.lg-quick) {
+  min-height: 100%;
+  padding: clamp(20px, 2.4vw, 38px);
+  gap: 22px;
+  animation: none;
+}
+.ap-sheet:has(.lg-quick) > header h2 {
+  font-size: clamp(28px, 2.5vw, 38px);
+  letter-spacing: -0.055em;
+}
+.lg-quick {
+  flex: 1;
+  gap: 24px;
+}
+.lg-quick .lg-steps {
+  display: flex;
+  list-style: none;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+}
+.lg-steps li {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 680;
+  color: var(--ap-muted);
+}
+.lg-steps li:before {
+  content: '';
+  display: block;
+  height: 6px;
+  width: 100%;
+  border-radius: 10px;
+  background: var(--ap-soft);
+  margin-bottom: 9px;
+  transition: background 0.23s;
+}
+.lg-steps li[data-reached='true']:before {
+  background: var(--lime);
+}
+.lg-steps li[aria-current] {
+  color: var(--forest);
+}
+.lg-quick section {
+  display: grid;
+  gap: 17px;
+  animation: lg-in 0.22s var(--ease);
+  grid-template-columns: minmax(0, 1fr);
+}
+.lg-quick section h3 {
+  font-size: 26px;
+  outline: 0;
+  letter-spacing: -0.045em;
+}
+.lg-quick .lg-search {
+  position: relative;
+}
+.lg-search svg {
+  position: absolute;
+  top: 15px;
+  left: 14px;
+  font-size: 20px;
+}
+.lg-quick .lg-search input {
+  padding: 15px 16px 15px 44px;
+  border: none;
+  border-radius: 18px;
+}
+.lg-vibes {
+  display: grid;
+  gap: 16px 9px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.lg-vibes button {
+  font-size: clamp(12px, 3.35vw, 14px);
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+.lg-vibes button span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.13;
+  font-size: 26px;
+  border-radius: 20px;
+  margin-bottom: 7px;
+  transition: transform 0.2s var(--spring);
+}
+.lg-vibes img,
+.lg-summary img,
+.lg-ticket img,
+.lg-found img {
+  object-fit: contain;
+  max-width: 100%;
+  height: auto;
+}
+.lg-vibes button:hover span {
+  transform: translateY(-4px);
+}
+.lg-quick footer {
+  display: flex;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 14px 0 max(8px, env(safe-area-inset-bottom));
+  margin-top: auto;
+  background: var(--white);
+  box-shadow: 0 -6px 14px var(--white);
+}
+.lg-quick footer .ap-lime {
+  flex: 1;
+}
+.lg-quick footer button {
+  min-height: 52px;
+  justify-content: center;
+}
+.lg-quick .lg-shortcuts button {
+  background: var(--cream);
+  padding: 12px 8px;
+  font-size: 13px;
+}
+.lg-quick .lg-shortcuts button:is([aria-pressed='true'], :hover) {
+  background: var(--lime);
+}
+.lg-recent,
+.lg-found,
+.lg-bill {
+  display: grid;
+  gap: 10px;
+  font-size: 14px;
+  min-width: 0;
+}
+.lg-found button,
+.lg-summary,
+.lg-ticket {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-weight: 670;
+  background: var(--cream);
+  padding: 8px 14px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.lg-found button:hover {
+  background: var(--lime);
+}
+.lg-found svg,
+.lg-summary button {
+  margin-left: auto;
+  flex: none;
+}
+.lg-found img {
+  width: 48px;
+}
+.lg-summary img {
+  width: 70px;
+}
+.lg-quick .ap-pills button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+  font-size: 14px;
+}
+.lg-quick .ap-text {
+  justify-self: start;
+}
+.lg-quick details summary {
+  cursor: pointer;
+  font-weight: 680;
+  font-size: 14px;
+}
+.lg-quick details[open] summary {
+  margin-bottom: 12px;
+}
+.lg-ticket {
+  font-size: 14px;
+  gap: 10px;
+  border-radius: 22px;
+  padding: 20px 16px;
+}
+.lg-ticket div {
+  display: grid;
+  gap: 6px;
+}
+.lg-ticket b {
+  font: 800 24px/1.04 var(--heading, var(--body));
+  letter-spacing: -0.05em;
+}
+.lg-ticket img {
+  width: 31%;
+}
+.lg-bill select {
+  justify-self: start;
+}
+.lg-quick .lg-bill,
+.lg-quick .lg-more + .ap-form {
+  animation: lg-in 0.2s var(--ease);
+}
+.lg-more svg {
+  transition: rotate 0.2s;
+}
+.lg-more[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+@media (max-width: 540px) {
+  .ap-dialog:has(.lg-quick) {
+    border-radius: 0;
+  }
+  .lg-vibes {
+    gap: 12px 6px;
+  }
+  .lg-vibes button span {
+    border-radius: 14px;
+  }
+  .lg-steps li {
+    font-size: 12px;
+  }
+  .lg-quick .ap-btn {
+    padding-inline: 15px;
+  }
+}

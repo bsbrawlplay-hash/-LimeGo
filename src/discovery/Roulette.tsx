@@ -11,7 +11,7 @@ import {
 import type { Activity } from './catalog'
 import { recommend, estimate, wheelSlice, wheelTarget, type DiscoveryProps } from './engine'
 import { Actions, criteria, defaults, Details, Facts, Filters, reduceMotion, Sheet } from './Shared'
-import { SymbolArt } from './Art'
+import { Toy } from './Art'
 
 const colors = ['#ffe580', '#83dcf5', '#ff9463', '#fffdf8', '#c1fa4c', '#ffb795', '#68d89a', '#fffdf8']
 function point(deg: number, r: number) {
@@ -112,7 +112,7 @@ function Panel({
               data-activity={a.id}
               style={{ transform: 'rotate(' + i * degrees + 'deg)' }}
             >
-              <SymbolArt name={a.icon} />
+              <Toy activity={a} />
             </div>
           ))}
           <div className="ds-sheen" />
@@ -183,7 +183,7 @@ function Builder({
                 disabled={!picked && draft.length >= 8}
                 onClick={() => update(picked ? draft.filter((id) => id !== a.id) : [...draft, a.id])}
               >
-                <SymbolArt name={a.icon} />
+                <Toy activity={a} />
                 <span>{a.title}</span>
                 {picked && <CheckIcon weight="bold" />}
               </button>
@@ -346,7 +346,7 @@ export function Roulette(props: DiscoveryProps) {
               <ol>
                 {items.map((a) => (
                   <li key={a.id}>
-                    <SymbolArt name={a.icon} />
+                    <Toy activity={a} />
                     {a.title}
                   </li>
                 ))}
@@ -378,7 +378,7 @@ export function Roulette(props: DiscoveryProps) {
       {result && (
         <Sheet label="Your next adventure" onClose={() => pick(undefined)}>
           <div className="ds-win">
-            <SymbolArt name={result.icon} />
+            <Toy activity={result} />
             <div>
               <h3>{result.title}</h3>
               <p>{result.description}</p>

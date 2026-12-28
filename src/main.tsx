@@ -19,7 +19,7 @@ class Recovery extends Component<{ children: ReactNode }, { failed: boolean }> {
         <button className="action" onClick={() => location.reload()}>
           Try again
         </button>
-        <a href="/">FreeWhen home</a>
+        <a href="/">LimeGo home</a>
       </main>
     )
   }
@@ -33,7 +33,7 @@ createRoot(document.getElementById('root')!).render(
     <Suspense
       fallback={
         <div role="status" className="fw-boot">
-          <img alt="Opening FreeWhen" width={54} height={54} src="/mark.svg" />
+          <img alt="Opening LimeGo" width={54} height={54} src="/mark.svg" />
         </div>
       }
     >

@@ -1,3 +1,4 @@
+import { Control } from '../components/Controls'
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
 import {
@@ -164,7 +165,8 @@ export function CalendarPage() {
           <div className="ap-fields">
             <label>
               From
-              <input
+              <Control
+                zone={me.zone}
                 type="date"
                 value={first}
                 min={today}

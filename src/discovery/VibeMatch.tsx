@@ -6,6 +6,7 @@ import {
   HeartIcon,
   HeartStraightIcon,
   StarFourIcon,
+  StarIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { Avatar, friendNames } from '../components/Avatar'
@@ -23,8 +24,10 @@ import {
   type Person,
   type Vote,
 } from './engine'
-import { Postcard } from './Art'
+import { Postcard, Toy } from './Art'
+import { toyTone, spaceArtwork } from './toys'
 import { Actions, Details, Facts, reduceMotion } from './Shared'
+import './vibe.css'
 
 const sample: Person[] = [
   { id: 'me', name: 'You', avatar: 5 },
@@ -65,7 +68,11 @@ function Crew({ people }: { people: Person[] }) {
   return (
     <div className="ds-crew">
       {people.slice(0, 6).map((p, i) => (
-        <span key={p.id} title={p.name} style={{ '--dx': (i - 2) * 84 + 'px' } as CSSProperties}>
+        <span
+          key={p.id}
+          title={p.name}
+          style={{ '--dx': (i - (Math.min(people.length, 6) - 1) / 2) * 84 + 'px' } as CSSProperties}
+        >
           <Avatar index={p.avatar} size={56} />
         </span>
       ))}
@@ -136,7 +143,10 @@ function Game({
     exclude: props.rejected,
     previous: props.previous,
   }
-  const pool = recommend(limits).map(({ activity }) => activity)
+  const pool = spaceArtwork(
+    recommend(limits).map(({ activity }) => activity),
+    (a) => a,
+  )
   const [draft, setSession] = useState<Session>(() =>
     shared
       ? newSession(
@@ -152,8 +162,15 @@ function Game({
   const [selection, select] = useState(0)
   const [flying, setFlying] = useState<Vote | null>(null)
   const ref = useRef<HTMLDivElement>(null)
-  const swipe = useRef<{ x: number; y: number; id: number; time: number } | null>(null)
-  const v = useRef(0)
+  const swipe = useRef<{
+    id: number
+    x: number
+    y: number
+    time: number
+    distance: number
+    velocity: number
+    vote: Vote
+  } | null>(null)
   const t = useRef<number | undefined>(undefined)
   const [storageOk, setStorageOk] = useState(true)
   useEffect(() => () => window.clearTimeout(t.current), [])
@@ -181,12 +198,19 @@ function Game({
   const ranked = done ? rankVotes(deck, people, session) : []
   const results = ranked.filter((r) => r.interested > 0 && (!ranked[0]?.unanimous || r.unanimous))
   const winner = results[selection]
+  const matched = Boolean(winner?.unanimous)
+  const hadMatch = useRef(false)
+  useEffect(() => {
+    // Local rounds report the achievement in vote(). Shared rounds are scored by the host.
+    if (matched && !hadMatch.current) window.dispatchEvent(new Event('freewhen:celebrate'))
+    hadMatch.current = matched
+  }, [matched])
   const played = useRef(false)
   useEffect(() => {
     if (!played.current) return
     played.current = false
     ref.current?.querySelector<HTMLElement>('[tabindex],button')?.focus({ preventScroll: true })
-  }, [done, session.pass])
+  }, [done, session.pass, ready, current.length, session.round])
   function startOver() {
     const nextRound = session.round + 1 >= Math.ceil(pool.length / 5) ? 0 : session.round + 1
     played.current = true
@@ -194,34 +218,46 @@ function Game({
     setSession(start(pool, people, app, nextRound))
   }
   function vote(value: Vote) {
-    if (flying !== null || !active || session.pass || !card) return
+    if (flying !== null || swipe.current || !active || session.pass || !card) return
     setFlying(value)
     t.current = window.setTimeout(
       () => {
         const next = shared
           ? { ...session, current: [...current, value] }
           : castVote(session, value, people.length)
-        if (next.turn !== session.turn) played.current = true
+        if (
+          next.turn !== session.turn ||
+          next.current.length === deck.length ||
+          document.activeElement?.classList.contains('vm-favorite')
+        )
+          played.current = true
         setSession(next)
         setFlying(null)
         if (next.turn === people.length && rankVotes(deck, people, next)[0]?.unanimous) {
-          window.dispatchEvent(new Event('freewhen:celebrate'))
           window.dispatchEvent(new Event('freewhen:vibe'))
         }
       },
-      reduceMotion() ? 0 : 285,
+      reduceMotion() ? 0 : 315,
     )
   }
   function undo() {
-    if (!active || !current.length || flying != null) return
+    if (!active || !current.length || flying != null || shared?.busy || swipe.current) return
+    if (ready || document.activeElement?.classList.contains('ds-undo')) played.current = true
     setSession({ ...session, current: current.slice(0, -1) })
   }
   function pointerDown(e: PointerEvent<HTMLDivElement>) {
-    if (!e.isPrimary || e.button !== 0 || flying != null || e.target instanceof HTMLButtonElement) return
-    swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, time: performance.now() }
+    if (!e.isPrimary || e.button !== 0 || flying != null || (e.target as Element).closest('button')) return
+    swipe.current = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      time: e.timeStamp,
+      distance: 0,
+      velocity: 0,
+      vote: 0,
+    }
     e.currentTarget.setPointerCapture(e.pointerId)
     e.currentTarget.dataset.dragging = 'true'
-    v.current = 0
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const s = swipe.current
@@ -229,27 +265,35 @@ function Game({
     const dx = e.clientX - s.x,
       dy = e.clientY - s.y
     const el = e.currentTarget
+    const vertical = Math.abs(dy) > Math.abs(dx)
+    const distance = vertical ? Math.max(-dy, 0) : Math.abs(dx)
+    const choice = vertical ? 2 : dx > 0 ? 1 : 0
+    const speed = (distance - s.distance) / Math.max(1, e.timeStamp - s.time)
+    s.velocity = s.vote === choice ? s.velocity * 0.35 + speed * 0.65 : speed
+    s.vote = choice
+    s.distance = distance
+    s.time = e.timeStamp
     el.style.setProperty('--x', dx + 'px')
-    el.style.setProperty('--y', dy + 'px')
+    el.style.setProperty('--y', (dy > 0 ? dy * 0.28 : dy) + 'px')
     el.style.setProperty('--rot', Math.max(-22, Math.min(22, dx / 11)) + 'deg')
-    const vertical = dy < 0 && Math.abs(dy) > Math.abs(dx)
-    v.current = vertical ? -dy : Math.abs(dx)
-    el.dataset.vote = vertical ? '2' : dx > 0 ? '1' : '0'
-    el.style.setProperty('--strength', String(Math.min(1, v.current / 70)))
+    el.dataset.vote = String(choice)
+    el.parentElement?.style.setProperty('--lift', String(Math.min(1, distance / 108)))
+    el.style.setProperty('--strength', String(Math.min(1, distance / 70)))
   }
   function release(e: PointerEvent<HTMLDivElement>, cancel = false) {
-    if (!swipe.current || e.pointerId !== swipe.current.id) return
-    const elapsed = performance.now() - swipe.current.time
+    const s = swipe.current
+    if (!s || e.pointerId !== s.id) return
     const el = e.currentTarget
-    const value = Number(el.dataset.vote) as Vote
     swipe.current = null
     delete el.dataset.dragging
-    el.removeAttribute('style')
-    if (
-      !cancel &&
-      (v.current > Math.min(85, el.clientWidth * 0.24) || (v.current > 36 && v.current / elapsed > 0.47))
-    )
-      vote(value)
+    delete el.dataset.vote
+    el.parentElement?.style.removeProperty('--lift')
+    const flick = s.distance > 34 && e.timeStamp - s.time < 85 && s.velocity > 0.47
+    if (!cancel && (s.distance > Math.min(85, el.clientWidth * 0.24) || flick)) {
+      vote(s.vote)
+    } else {
+      el.removeAttribute('style')
+    }
   }
   const subhead = ready
     ? 'Your ballot'
@@ -334,13 +378,25 @@ function Game({
           {deck.length > 0 && (
             <span className="ds-counter" aria-live="polite">
               {subhead}
+              {!ready && !done && !session.pass && card && (
+                <span className="vm-announcement">
+                  . {card.title}. {card.description}
+                </span>
+              )}
             </span>
           )}
           <div
             className={'ds-deck' + (done ? ' ds-finished' : '')}
             ref={ref}
             onKeyDown={(e) => {
-              if (done || session.pass || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return
+              if (done || session.pass || e.repeat || e.altKey) return
+              if (e.metaKey || e.ctrlKey) {
+                if (e.key.toLowerCase() === 'z' && current.length && !e.shiftKey) {
+                  e.preventDefault()
+                  undo()
+                }
+                return
+              }
               if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp') {
                 e.preventDefault()
                 vote(e.key === 'ArrowLeft' ? 0 : e.key === 'ArrowRight' ? 1 : 2)
@@ -369,6 +425,9 @@ function Game({
                 {winner ? (
                   <>
                     {winner.unanimous && <Burst />}
+                    <div className="vm-result-art" style={{ backgroundColor: toyTone(winner.activity) }}>
+                      <Toy key={winner.activity.id} activity={winner.activity} eager />
+                    </div>
                     <Crew people={people} />
                     <strong className="ds-label">
                       {winner.unanimous ? 'It’s a vibe!' : 'Top group picks'}
@@ -405,7 +464,7 @@ function Game({
                       key={winner.activity.id}
                       a={winner.activity}
                       props={props}
-                      planText="Lock it in"
+                      planText="Create plan"
                     />
                   </>
                 ) : (
@@ -442,36 +501,70 @@ function Game({
                 role="group"
                 tabIndex={0}
               >
-                <div
-                  className="ds-swipe-area"
-                  key={card.id}
-                  data-flying={flying ?? undefined}
-                  onPointerDown={pointerDown}
-                  onPointerMove={move}
-                  onPointerUp={(e) => release(e)}
-                  onPointerCancel={(e) => release(e, true)}
-                  onLostPointerCapture={(e) => release(e, true)}
-                >
-                  <div className="ds-card ds-active-card">
-                    <div className="ds-card-image">
-                      <Postcard activity={card} />
-                      <span>
-                        Est. {estimate(card)}
-                        {card.maxBudget ? ' each' : ''}
-                      </span>
-                    </div>
-                    <div className="ds-card-copy" aria-live="polite" aria-atomic="true">
-                      <div className="ds-label">{card.moods.join(' · ')}</div>
-                      <h3>{card.title}</h3>
-                      <p>{card.description}</p>
-                      <Facts a={card} />
-                    </div>
-                    <div className="ds-decision" aria-hidden="true">
-                      {answers.map((a) => (
-                        <b key={a}>{a}</b>
-                      ))}
-                    </div>
-                  </div>
+                <div className="vm-pile" data-advancing={flying ?? undefined}>
+                  {deck.slice(current.length, current.length + 3).map((idea, depth) => {
+                    const front = depth === 0
+                    const favorite = Boolean(props.saved?.includes(idea.id))
+                    return (
+                      <div
+                        key={idea.id}
+                        className={front ? 'ds-swipe-area' : 'vm-upcoming'}
+                        data-depth={depth}
+                        aria-hidden={!front}
+                        inert={!front}
+                        data-flying={front ? (flying ?? undefined) : undefined}
+                        onPointerDown={pointerDown}
+                        onPointerMove={move}
+                        onPointerUp={(e) => release(e)}
+                        onPointerCancel={(e) => release(e, true)}
+                        onLostPointerCapture={(e) => release(e, true)}
+                      >
+                        <div className={'ds-card' + (front ? ' ds-active-card' : '')}>
+                          <div className="ds-card-image">
+                            <Postcard activity={idea} />
+                            <span>
+                              Est. {estimate(idea)}
+                              {idea.maxBudget ? ' each' : ''}
+                            </span>
+                            {front && (
+                              <button
+                                type="button"
+                                className="vm-favorite"
+                                aria-label={'Favorite ' + idea.title}
+                                aria-pressed={favorite}
+                                title={favorite ? 'Remove from saved ideas' : 'Save to favorites'}
+                                disabled={flying !== null}
+                                onClick={() => props.onSave(idea)}
+                              >
+                                <HeartIcon weight={favorite ? 'fill' : 'bold'} size={24} />
+                              </button>
+                            )}
+                          </div>
+                          <div className="vm-progress" aria-hidden>
+                            {deck.map((a, i) => (
+                              <i key={a.id} data-filled={i <= current.length + depth} />
+                            ))}
+                          </div>
+                          <div className="ds-card-copy">
+                            <div className="ds-label">{idea.moods.join(' · ')}</div>
+                            <h3>{idea.title}</h3>
+                            <p>{idea.description}</p>
+                            <Facts a={idea} />
+                          </div>
+                          {front && (
+                            <div className="ds-decision" aria-hidden>
+                              <b>PASS</b>
+                              <b>I'M IN</b>
+                              <b>
+                                <StarIcon weight="fill" />
+                              </b>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                  {flying === 2 && <Burst />}
                 </div>
                 <div className="ds-controls">
                   {answers.map((name, i) => (
@@ -498,7 +591,13 @@ function Game({
             )}
           </div>
           {!done && !session.pass && current.length > 0 && (
-            <button className="ds-undo" type="button" onClick={undo}>
+            <button
+              className="ds-undo"
+              type="button"
+              aria-keyshortcuts="Control+z Meta+z"
+              disabled={shared?.busy || flying != null}
+              onClick={undo}
+            >
               <ArrowCounterClockwiseIcon weight="bold" />
               Undo vote
             </button>

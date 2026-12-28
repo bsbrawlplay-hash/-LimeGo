@@ -1,3 +1,4 @@
+import { Control } from '../components/Controls'
 import { useState, type FormEvent } from 'react'
 import {
   ChartBarIcon,
@@ -155,7 +156,7 @@ export function Polls({ session: s }: { session: Session }) {
             </label>
             <label>
               Deadline ({viewerZone || 'local time'}, optional)
-              <input name="deadline" type="datetime-local" />
+              <Control zone={viewerZone} name="deadline" type="datetime-local" />
             </label>
             <label className="ev-tick">
               <input type="checkbox" name="multiple" />
@@ -358,7 +359,8 @@ export function Checklist({ session: s }: { session: Session }) {
             </label>
             <label>
               Due ({viewerZone || 'local time'}, optional)
-              <input
+              <Control
+                zone={viewerZone}
                 type="datetime-local"
                 name="due"
                 defaultValue={current.due ? timeInput(current.due, viewerZone) : ''}

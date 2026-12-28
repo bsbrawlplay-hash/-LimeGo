@@ -1,3 +1,4 @@
+import type { SavingsGoal } from './savings.ts'
 import type { Expense, Transfer } from './money.ts'
 
 export type Person = { id: string; name: string; avatar: number }
@@ -59,6 +60,8 @@ export type PlanEvent = {
   activityId?: string
   location: string
   budget: number
+  budgetSet?: boolean
+  savings?: SavingsGoal
   currency: string
   rsvp: Record<string, RSVP>
   cover: Cover
@@ -121,6 +124,7 @@ export function createEvent(input: EventDraft): PlanEvent {
     duration,
     location,
     budget,
+    budgetSet: input.budget !== undefined,
     currency,
     participants,
     status: 'upcoming',
@@ -179,7 +183,8 @@ export function removeParticipant(e: PlanEvent, owner: string, id: string): Plan
 export function hasLedgerHistory(e: PlanEvent, id: string) {
   return (
     e.expenses.some((x) => x.payer === id || Object.hasOwn(x.shares, id)) ||
-    e.settlements.some((x) => x.from === id || x.to === id)
+    e.settlements.some((x) => x.from === id || x.to === id) ||
+    !!e.savings?.entries.some((x) => x.member === id || x.by === id)
   )
 }
 

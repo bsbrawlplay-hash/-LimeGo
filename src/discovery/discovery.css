@@ -1544,3 +1544,13 @@
     aspect-ratio: 1.77;
   }
 }
+
+
+.lg-toy{display:block;object-fit:contain;width:100%;height:100%;user-select:none;pointer-events:none;background:transparent;mix-blend-mode:normal;filter:drop-shadow(0 5px 3px #7040301d)}
+.ds-postcard{display:grid;place-items:center;overflow:hidden;position:relative;isolation:isolate;background-image:none}
+.ds-postcard .lg-toy{position:absolute;inset:0;transition:translate .26s var(--spring),rotate .26s var(--spring),filter .22s}
+.ds-card-image::after{opacity:.055}
+.ds-segment .lg-toy{width:25%;height:24%;filter:drop-shadow(0 3px 1px #663c1423)}
+.ds-builder button .lg-toy,.ds-wheel-list li .lg-toy{width:48px;height:37px;flex:none}
+.ds-win>.lg-toy{width:36%;height:auto;flex:none}
+.mp-symbol img{width:100%;height:100%;object-fit:contain}

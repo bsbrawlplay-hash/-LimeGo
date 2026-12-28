@@ -215,7 +215,7 @@ function Wrapped({ events }: { events: PlanEvent[] }) {
   )
 }
 
-function Rewards() {
+export function Rewards() {
   const { db, me, update } = useApp()
   const items = achievements(db, me)
   const [preview, look] = useState(me.accessory)

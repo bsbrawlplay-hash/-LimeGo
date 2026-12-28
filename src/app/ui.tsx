@@ -33,6 +33,8 @@ export function Route({
   className?: string
   children: ReactNode
   'aria-current'?: 'page'
+  'aria-label'?: string
+  title?: string
 }) {
   return (
     <a
@@ -284,7 +286,7 @@ export function CardLink({
           <ArrowUpRightIcon weight="bold" />
         </h3>
         <p>{body}</p>
-        <img alt="" src={'/art/' + art + '.webp'} />
+        <img alt="" src={'/art/' + art + '.png'} />
       </div>
     </Route>
   )

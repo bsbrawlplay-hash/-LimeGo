@@ -1,3 +1,4 @@
+import { BudgetPicker } from '../components/Controls'
 import { useState } from 'react'
 import { Sun, Brand } from '../components/Brand'
 import { Avatar, friendNames } from '../components/Avatar'
@@ -84,7 +85,7 @@ export function Setup({
               {stage
                 ? 'Choose the things you enjoy. You can change these later.'
                 : account
-                  ? 'Set up your personal FreeWhen profile.'
+                  ? 'Set up your personal LimeGo profile.'
                   : 'Plan as a guest. No account or email required.'}
             </p>
           </>
@@ -170,17 +171,12 @@ export function Setup({
                   </select>
                 </label>
               )}
-              <label>
-                Budget per person (USD)
-                <input
-                  type="number"
-                  min={0}
-                  max={100000}
-                  required
-                  value={draft.budget}
-                  onChange={(e) => patch({ budget: +e.target.value })}
-                />
-              </label>
+              <BudgetPicker
+                whole
+                label="Budget per person (USD)"
+                value={String(draft.budget)}
+                onChange={(v) => patch({ budget: +v })}
+              />
             </div>
             {!existing && (
               <>
@@ -213,7 +209,7 @@ export function Setup({
                       patch({ privacy: { ...draft.privacy, notifications: e.target.checked } })
                     }
                   />
-                  Show reminders in FreeWhen
+                  Show reminders in LimeGo
                 </label>
               </>
             )}
@@ -226,7 +222,7 @@ export function Setup({
             </Button>
           )}
           <Button type="submit" disabled={duplicate || !draft.name.trim() || draft.username.length < 3}>
-            {existing ? 'Save profile' : stage ? 'Open FreeWhen' : 'Continue'}
+            {existing ? 'Save profile' : stage ? 'Open LimeGo' : 'Continue'}
           </Button>
           {exit && (
             <Button tone="soft" onClick={exit}>

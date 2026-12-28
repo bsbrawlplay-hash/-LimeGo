@@ -743,3 +743,21 @@ h1 {
     opacity: 0;
   }
 }
+
+
+.wordmark.limego{color:var(--forest);line-height:1}
+.limego.on-dark{color:var(--white)}
+.wordmark.limego b{display:flex;width:3.55em;flex:none}
+.wordmark.limego b svg{width:100%;overflow:visible}
+.wordmark.limego .brand-clock{width:1.12em;margin:-.025em .045em 0 0;overflow:visible;flex:none}
+.wordmark.limego:hover .brand-clock{transform:translateX(2px) rotate(4deg)}
+.lg-leaf,.lg-wink,.lg-stop{transform-box:fill-box;transform-origin:center}
+.lg-leaf{transform-origin:left bottom}
+@media(prefers-reduced-motion:no-preference){
+.limego:is(:hover,:focus-visible) .lg-leaf{animation:lg-leaf .65s var(--spring)}
+.limego:is(:hover,:focus-visible) .lg-wink{animation:lg-blink .46s ease-in-out}
+.limego:is(:hover,:focus-visible) .lg-stop{animation:lg-dot .6s var(--spring)}
+}
+@keyframes lg-leaf{38%{transform:rotate(-28deg)}72%{transform:rotate(9deg)}}
+@keyframes lg-blink{42%,63%{transform:scale(1.45,.32) rotate(-6deg)}}
+@keyframes lg-dot{35%{transform:translateY(-10px)}60%{transform:translateY(1px) scale(1.16,.85)}80%{transform:translateY(-3px)}}

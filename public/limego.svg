@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 64" color="#153c2e" role="img" aria-label="LimeGo"><path d="M14 22h-6m3 10H3m10 10H8" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>
+<g transform="rotate(12 36 34)">
+<path class="lg-leaf" d="M34 14C35 3 45 0 55 1 54 10 47 17 34 14Z" fill="currentColor"/>
+<path d="M31 16q1-6-5-10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+<path d="M57 38C56 52 44 60 30 57 15 54 11 43 14 30 17 18 26 11 40 13 53 15 60 25 57 38Z" stroke="#153c2e" stroke-width="4.2" fill="#c1fa4c"/>
+</g>
+<g transform="rotate(-8 37 37)" fill="#153c2e"><rect x="29.5" y="28" width="4.8" height="7.4" rx="2.4"/><rect class="lg-wink" x="43" y="28" width="4.8" height="7.4" rx="2.4"/><path d="M31 40q7 9 15 0" fill="none" stroke="#153c2e" stroke-width="3.4" stroke-linecap="round"/><path d="M24.8 38h1.5" stroke="#ff7139" stroke-width="3.8" stroke-linecap="round"/></g><g transform="translate(68 9)"><g fill="currentColor">
+<path d="M2 6H12V36H29V45H2Z"/>
+<path d="M32 16H42V45H32Z"/><circle cx="37" cy="7" r="5.5"/>
+<path d="M46 16H55V20C59 13 70 13 73 21 79 11 95 13 95 26V45H85V28Q85 23 81 23Q75 23 75 30V45H66V28Q66 23 62 23Q56 23 56 30V45H46Z"/>
+<path fill-rule="evenodd" d="M127 33H107C108 40 116 40 119 36L127 38C122 51 97 49 97 30 97 10 129 8 127 33ZM107 27H118C117 20 108 20 107 27Z"/>
+<g transform="translate(6) skewX(-8)">
+<path d="M167 16L158 20C154 10 139 13 139 26 139 40 155 41 158 32H147L150 24H168C170 54 129 53 129 27 129 3 159-3 167 16Z"/>
+<path fill-rule="evenodd" d="M201 30.5A15.5 15.5 0 1 1 170 30.5A15.5 15.5 0 1 1 201 30.5M191.5 30.5A6 7.5 0 1 0 179.5 30.5A6 7.5 0 1 0 191.5 30.5"/>
+</g></g>
+<circle class="lg-stop" cx="208" cy="40" r="5.6" fill="#ff7139"/></g></svg>

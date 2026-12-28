@@ -1,6 +1,6 @@
-# FreeWhen design system
+# LimeGo design system
 
-The approved reference is the Git tag `approved-phase-1`. The first screen should feel like an invitation from a friend. Preserve the cream canvas, the clock and wordmark, the two-line headline “Less planning. More living.” and the hand-drawn orange underline. Keep Limy floating to the right, with room for the leaf, calendar, star, drink and bubbles. The yellow shoreline marks the transition to availability.
+The approved reference is the Git tag `approved-phase-1`. The first screen should feel like an invitation from a friend. Preserve the cream canvas, the smiling lime and wordmark, the two-line headline “Less planning. More living.” and the hand-drawn orange underline. Keep Limy floating to the right, with room for the leaf, calendar, star, drink and bubbles. The yellow shoreline marks the transition to availability.
 
 ## Palette
 
@@ -37,7 +37,7 @@ The desktop landing wrapper uses 88% of the viewport up to 1,584px. Alternate ar
 
 | Need | Reuse | Design rule |
 | --- | --- | --- |
-| Branding | [Brand, Action, Sun and Underline](src/components/Brand.tsx) | Keep the leaf clock and orange dot together. Use a short verb and one directional arrow on the main landing action. |
+| Branding | [Brand, Action, Sun and Underline](src/components/Brand.tsx) | Keep the lime, leaf and orange dot together. Use a short verb and one directional arrow on the main landing action. |
 | Navigation | [Route, Heading and CardLink](src/app/ui.tsx) | Use real links for destinations. Pair the active route color with `aria-current` and a filled icon. |
 | Actions | [Button, Modal and Confirm](src/app/ui.tsx) | Prefer lime for the main action, soft tones for alternatives and a clearly named confirmation for destructive changes. Keep Escape available. |
 | People and invitations | [Avatar](src/components/Avatar.tsx), [People and Share](src/app/ui.tsx) | Pair portraits with names. Explain who can open a link and whether it is a copy, a browser-local room or an account invitation. |

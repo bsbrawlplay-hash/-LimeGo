@@ -75,6 +75,7 @@ export function splitExpense(
 }
 export function summarize(e: Pick<PlanEvent, 'expenses' | 'participants' | 'settlements'>) {
   const balances: Record<string, number> = Object.fromEntries(e.participants.map((p) => [p.id, 0]))
+  const breakdown = Object.fromEntries(e.participants.map((p) => [p.id, { paid: 0, share: 0 }]))
   const spending: Record<string, number> = {}
   let paid = 0,
     planned = 0
@@ -86,13 +87,17 @@ export function summarize(e: Pick<PlanEvent, 'expenses' | 'participants' | 'sett
     paid += x.amount
     spending[x.category] = (spending[x.category] ?? 0) + x.amount
     balances[x.payer] += x.amount
-    for (const [id, cost] of Object.entries(x.shares)) balances[id] -= cost
+    breakdown[x.payer].paid += x.amount
+    for (const [id, cost] of Object.entries(x.shares)) {
+      balances[id] -= cost
+      breakdown[id].share += cost
+    }
   }
   for (const s of e.settlements) {
     balances[s.from] += s.amount
     balances[s.to] -= s.amount
   }
-  return { paid, planned, balances, spending }
+  return { paid, planned, balances, spending, breakdown }
 }
 export function suggestSettlements(balances: Record<string, number>): Transfer[] {
   const rows = Object.entries(balances).map(([id, n]) => ({ id, n }))
@@ -119,13 +124,34 @@ function cell(raw: string) {
   const value = /^\s*[=+@-]/.test(raw) ? "'" + raw : raw
   return '"' + value.replaceAll('"', '""') + '"'
 }
+// Older plans used zero to mean “unset”. New plans may explicitly aim to spend nothing.
+export function hasBudget(event: Pick<PlanEvent, 'budget' | 'budgetSet'>) {
+  return event.budget > 0 || (event.budgetSet === true && event.budget === 0)
+}
+
+export function usage(paid: number, event: Pick<PlanEvent, 'budget' | 'budgetSet'>) {
+  if (!hasBudget(event))
+    return { level: 'unset', fill: 0, percent: null, remaining: null, over: 0 } as const
+  const remaining = event.budget - paid
+  const percent = event.budget ? (paid / event.budget) * 100 : null
+  const level =
+    remaining < 0 ? 'over' : percent === null || percent < 75 ? 'low' : percent < 90 ? 'watch' : 'near'
+  return {
+    level,
+    percent,
+    fill: remaining < 0 ? 100 : (percent ?? 0),
+    remaining: Math.max(remaining, 0),
+    over: Math.max(0, -remaining),
+  } as const
+}
+
 export function expenseCSV(e: PlanEvent) {
   const name = (id: string) => e.participants.find((p) => p.id === id)?.name ?? 'Former participant'
   const amount = (n: number) => decimal(n, e.currency)
   const { balances, paid, planned } = summarize(e)
   const rows = [
     [cell(e.title), e.currency],
-    ['Budget', amount(e.budget)],
+    ['Budget', hasBudget(e) ? amount(e.budget) : 'Not set'],
     ['Paid', amount(paid)],
     ['Outstanding estimates', amount(planned)],
     [],

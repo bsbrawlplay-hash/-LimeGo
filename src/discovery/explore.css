@@ -1,0 +1,487 @@
+.lx {
+  container: explore / inline-size;
+  --line: color-mix(in srgb, var(--forest) 15%, transparent);
+  --soft: color-mix(in srgb, var(--forest) 68%, transparent);
+  --elevate: 0 6px 20px #1736200b;
+  min-width: 0;
+  padding-bottom: 3rem;
+}
+.lx h2#ds-discover-heading {
+  font: 800 clamp(2rem, 4.4cqw, 3.8rem) / 1.04 var(--display);
+  letter-spacing: -0.038em;
+  margin: 0 0 0.52em;
+}
+.lx :is(button, a),
+.lx-chips button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.46em;
+  color: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  text-decoration: none;
+}
+.lx button,
+.lx-chips button {
+  background: none;
+  border: none;
+  padding: 0;
+}
+.lx-search {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 8px 8px 8px 22px;
+  box-shadow: var(--elevate);
+}
+.lx-search:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--forest) 20%, transparent);
+}
+.lx .lx-search input[type='search'] {
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  outline: 0;
+  background: none;
+  border: none;
+  font: 550 1.04rem/1.4 var(--body);
+  height: auto;
+  width: 100%;
+  padding: 0;
+}
+.lx-search :is(button, a) {
+  flex: none;
+  border-radius: 17px;
+  background: var(--lime, #bdfa76);
+  padding: 0 1.1em;
+  min-height: 48px;
+}
+.lx-limy img {
+  width: 37px;
+  height: 37px;
+  object-fit: contain;
+}
+.lx-tabs,
+.lx-quick,
+.lx-chips,
+.lx-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lx-tabs,
+.lx-quick {
+  overflow: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+.lx-tabs {
+  margin-top: 16px;
+  border-bottom: 1px solid var(--line);
+  gap: clamp(10px, 2.2cqw, 34px);
+}
+.lx-tabs button {
+  font-size: 0.96rem;
+  border-bottom: 3px solid transparent;
+  padding: 15px 3px 14px;
+  color: var(--soft);
+}
+.lx-tabs button:is(:hover, [aria-pressed='true']) {
+  border-color: var(--forest);
+  color: var(--forest);
+}
+.lx :is(.lx-tabs, .lx-quick, .lx-heading) button svg:first-child {
+  width: 1.27em;
+  height: 1.27em;
+}
+.lx-quick {
+  margin: 17px 0 14px;
+}
+.lx-quick button,
+.lx-chips button {
+  padding: 10px 15px;
+  border: 1px solid var(--line, #d7dfd5);
+  border-radius: 30px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  background: var(--white);
+}
+.lx-quick button:last-child,
+.lx-heading button {
+  margin-left: auto;
+}
+.lx-chips {
+  flex-wrap: wrap;
+}
+.lx-chips button {
+  background: #ecf7dd;
+  padding: 8px 13px;
+}
+.lx-chips button.lx-reset {
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.lx-quick button:is(:hover, [aria-pressed='true']),
+.lx-chips button:is(:hover, [aria-pressed='true']),
+.lx-card footer button:hover,
+.lx-search :is(button, a):hover {
+  color: var(--white);
+  background: var(--forest);
+}
+.lx-heading {
+  margin: 28px 0 17px;
+  gap: 13px;
+}
+.lx-heading label {
+  font: 800 clamp(1.4rem, 2.7cqw, 2.2rem) / 1.12 var(--display);
+  letter-spacing: -0.035em;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+}
+.lx-heading label svg {
+  flex: none;
+}
+.lx-heading label:focus-within {
+  outline: 3px solid var(--forest);
+  border-radius: 6px;
+}
+.lx-heading label select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.lx-heading small {
+  font-size: 0.85rem;
+  color: var(--soft);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.lx-heading button {
+  font-size: 0.9rem;
+  padding: 6px;
+}
+.lx-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.8cqw, 28px);
+}
+.lx-card {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  overflow: hidden;
+  background: var(--white);
+  box-shadow: var(--elevate);
+}
+.lx-card .lx-open {
+  display: block;
+  width: 100%;
+  text-align: left;
+  outline-offset: -4px;
+}
+.lx-card .ds-postcard {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.52;
+}
+.lx-card strong {
+  display: block;
+  font: 800 clamp(1.17rem, 1.9cqw, 1.58rem) / 1.09 var(--display);
+  letter-spacing: -0.025em;
+  margin: 15px 16px 10px;
+}
+.lx-card .lx-heart {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  border-radius: 50%;
+  width: 35px;
+  height: 35px;
+  font-size: 19px;
+  background: var(--white);
+  box-shadow: 0 2px 7px #162e2210;
+}
+.lx-heart[aria-pressed='true'] {
+  color: #d23b48;
+}
+.lx-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 16px 15px;
+  color: var(--soft);
+  font-size: clamp(11px, 1.12cqw, 14px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.lx-meta svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+.lx-meta svg:nth-child(2) {
+  margin-left: 6px;
+}
+.lx-meta i {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 50%;
+  margin: 0 4px;
+}
+.lx-card footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 16px 15px;
+  font-size: 0.95rem;
+}
+.lx-card footer small {
+  color: var(--soft);
+  font-size: 0.72rem;
+}
+.lx-card footer button {
+  border-radius: 20px;
+  background: var(--lime, #bdfa76);
+  padding: 9px 14px;
+  font-size: 0.85rem;
+}
+.lx-intro {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+.lx-intro > img {
+  width: clamp(85px, 13cqw, 155px);
+}
+.lx-intro h2#ds-discover-heading {
+  margin: 8px 0;
+}
+.lx-intro p {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.lx-back {
+  font-size: 0.87rem;
+}
+.lx-prompts {
+  margin: 18px 0;
+}
+.lx-prompts button {
+  background: var(--white);
+}
+.lx-match {
+  margin: 0 16px 15px;
+  color: var(--soft);
+}
+.lx-match::first-letter {
+  text-transform: uppercase;
+}
+.lx .ds-empty .lx-chips {
+  justify-content: center;
+  margin-top: 15px;
+}
+.lx-panel {
+  display: grid;
+  gap: 16px;
+}
+.lx-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  align-items: end;
+}
+.lx-fields label:not(.ds-select) {
+  display: grid;
+  font-weight: 700;
+  font-size: 0.85rem;
+  gap: 6px;
+}
+.lx-fields label:only-child {
+  grid-column: 1/-1;
+}
+.lx-fields input[type='search'] {
+  font: inherit;
+  background: white;
+  border: 1px solid #b1c5b8;
+  min-width: 0;
+  border-radius: 14px;
+  padding: 13px;
+}
+@container explore (max-width:955px) {
+  .lx-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lx-tabs button {
+    font-size: 0.88rem;
+  }
+}
+@container explore (max-width:718px) {
+  .lx-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lx :is(.lx-heading, .lx-quick) button span {
+    display: none;
+  }
+  .lx-quick button {
+    padding: 10px;
+    font-size: 0.81rem;
+  }
+  .lx .lx-search input[type='search'] {
+    font-size: 16px;
+  }
+  .lx-heading {
+    gap: 8px;
+  }
+}
+@container explore (max-width:470px) {
+  .lx-cards {
+    gap: 10px;
+  }
+  .lx-card {
+    border-radius: 17px;
+  }
+  .lx-card strong {
+    margin: 11px 10px 8px;
+    font-size: 1.06rem;
+  }
+  .lx-meta,
+  .lx-match {
+    margin: 0 10px 12px;
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+  .lx-meta i {
+    display: block;
+    width: 100%;
+    height: 0;
+  }
+  .lx-card .ds-postcard {
+    aspect-ratio: 1.23;
+  }
+  .lx-card .lx-heart {
+    height: 30px;
+    width: 30px;
+    top: 6px;
+    right: 6px;
+    font-size: 16px;
+  }
+  .lx-card footer {
+    padding: 0 10px 11px;
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+  }
+  .lx-card footer small {
+    display: block;
+    font-size: 0.62rem;
+  }
+  .lx-card footer button {
+    font-size: 0.78rem;
+    padding: 7px 10px;
+  }
+  .lx-card footer button svg,
+  .lx-quick button svg:not(:first-child),
+  .lx-search > svg,
+  .lx-limy img {
+    display: none;
+  }
+  .lx-search {
+    border-radius: 18px;
+    padding: 6px 6px 6px 13px;
+    gap: 6px;
+  }
+  .lx-search :is(a, button) {
+    font-size: 0.78rem;
+    min-height: 40px;
+    border-radius: 12px;
+  }
+  .lx .lx-search input[type='search']::placeholder {
+    font-size: 0.76rem;
+  }
+  .lx-heading small {
+    display: none;
+  }
+  .lx-quick {
+    gap: 5px;
+  }
+  .lx-quick button {
+    font-size: 0.75rem;
+    padding: 9px 8px;
+  }
+  .lx-intro {
+    gap: 8px;
+  }
+  .lx-intro p {
+    font-size: 0.9rem;
+  }
+}
+@container explore (max-width:313px) {
+  .lx-cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lx-card {
+    animation: lx-appear 0.28s ease-out;
+    transition:
+      transform 0.28s var(--spring),
+      box-shadow 0.28s;
+  }
+  .lx-heart[aria-pressed='true'] svg {
+    animation: lx-love 0.4s var(--spring);
+  }
+  .lx-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 22px #17362012;
+  }
+  .lx-open:hover .lg-toy {
+    translate: 0 -3px;
+    rotate: -2deg;
+    filter: drop-shadow(0 8px 5px #74482924);
+  }
+  .lx-card .lx-heart {
+    transition:
+      transform 0.2s var(--spring),
+      color 0.16s;
+  }
+  .lx-heart:hover {
+    transform: scale(1.08);
+  }
+  .lx-heading button:hover svg {
+    transform: rotate(40deg);
+    transition: transform 0.3s;
+  }
+}
+@keyframes lx-appear {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes lx-love {
+  0% {
+    transform: scale(0.5);
+  }
+  65% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: none;
+  }
+}

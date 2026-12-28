@@ -19,8 +19,32 @@ try {
   const modal = page.getByRole('dialog')
   const button = (name, scope = page) => scope.getByRole('button', { name, exact: true })
   const click = (name, scope) => button(name, scope).click()
-  const link = (name) =>
-    page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name, exact: true }).click()
+  const link = async (name) => {
+    if (name === 'Settings') {
+      await click((await button('Hide menu').isVisible()) ? 'Switch profile' : 'Profile menu')
+      await click('Settings', modal)
+      return
+    }
+    const section = {
+      Availability: 'Plans',
+      'Quick rooms': 'Plans',
+      'Vibe Match': 'Discover',
+      'Bucket lists': 'My Space',
+      Roulette: 'Discover',
+      Circles: 'Friends',
+      'Secret Plans': 'Friends',
+      'Drop-In': 'Friends',
+    }[name]
+    await page
+      .getByRole('navigation', { name: 'Workspace' })
+      .getByRole('link', { name: section || name, exact: true })
+      .click()
+    if (section)
+      await page
+        .getByRole('navigation', { name: 'Section' })
+        .getByRole('link', { name, exact: true })
+        .click()
+  }
   const field = (name, scope = page) => scope.getByLabel(name, { exact: true })
   const text = (s) => page.getByText(s, { exact: true }).first().waitFor()
   const capture = async (name) => {
@@ -34,7 +58,7 @@ try {
     await page.getByPlaceholder('summerfriend').fill(name.toLowerCase())
     await click('Continue')
     await click('Food & drinks')
-    await click('Open FreeWhen')
+    await click('Open LimeGo')
     await page.locator('.ap-bar').waitFor()
   }
   async function switchTo(name) {
@@ -48,7 +72,7 @@ try {
     await field('Display name').waitFor()
     await capture('onboarding')
     await create('Robin')
-    await text('A quiet moment')
+    await text('Find friends')
     await click('I’m Free')
     await click('I’m Free', modal)
     await page.getByRole('button', { name: /Free until/ }).waitFor()
@@ -130,7 +154,7 @@ try {
     await field('Your note').fill('Test only')
     const report = page.waitForEvent('download')
     await click('Download report')
-    assert.equal((await report).suggestedFilename(), 'freewhen-report.txt')
+    assert.equal((await report).suggestedFilename(), 'LimeGo-report.txt')
     await field('Message').fill('Bring the picnic blanket')
     await click('Send message')
     await text('Bring the picnic blanket')
@@ -167,7 +191,8 @@ try {
     await link('Roulette')
     await click('Surprise us!')
     await click('Plan this', modal)
-    assert.ok(await modal.locator('input[name="title"]').inputValue())
+    assert.ok(await modal.locator('.lg-summary b').innerText())
+    await click('Continue', modal)
     await click('Create plan', modal)
     await button('Edit plan').waitFor()
     console.log('PASS pass-and-play voting, personal bucket list and roulette to event')
@@ -206,17 +231,16 @@ try {
     await page.goto(url + 'app?demo=1')
     await text('Sample crew · Fictional')
     assert.ok(!(await page.locator('body').innerText()).includes('Saturday club'))
-    await link('Friends')
+    await link('Secret Plans')
     await page.locator('select').first().selectOption({ label: 'Maya' })
     await click('Save privately')
     await switchTo('Maya')
-    await link('Friends')
+    await link('Secret Plans')
     assert.equal(await page.getByText(/matched ·/).count(), 0)
     await page.locator('select').first().selectOption({ label: 'Jamie' })
     await click('Save privately')
     await text('You and Jamie matched · Coffee')
-    await link('Home')
-    await page.getByText('Create a Drop-In invitation').click()
+    await link('Drop-In')
     await click('Invite friends')
     await modal.getByPlaceholder('Coffee & walk').fill('An afternoon walk')
     await click('Jamie', modal)

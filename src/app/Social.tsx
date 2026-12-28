@@ -1,3 +1,4 @@
+import { Control } from '../components/Controls'
 import { useState } from 'react'
 import { CheckIcon, UserPlusIcon, LockKeyIcon, PlusIcon } from '@phosphor-icons/react'
 import { Avatar } from '../components/Avatar'
@@ -149,7 +150,9 @@ export function Friends() {
               Open Circles
             </Route>
           </Panel>
-          <SecretPlans />
+          <Route className="ap-text" to="/app/secret-plans">
+            Explore Secret Plans →
+          </Route>
         </div>
       </div>
       {confirm && (
@@ -174,7 +177,7 @@ export function Friends() {
   )
 }
 
-function SecretPlans() {
+export function SecretPlans() {
   const { db, me, mode, update, friends, plan } = useApp()
   const [id, choose] = useState(''),
     [activity, set] = useState('Coffee')
@@ -193,7 +196,7 @@ function SecretPlans() {
           className="ap-text"
           onClick={() => {
             sessionStorage.setItem('fw.mode', 'demo')
-            location.assign('/app/friends')
+            location.assign('/app/secret-plans')
           }}
         >
           Open fictional demo
@@ -586,7 +589,8 @@ export function FreePicker({ close }: { close: () => void }) {
       {['custom', 'until'].includes(length) && (
         <label>
           {length === 'until' ? me.zone : 'Minutes'}
-          <input
+          <Control
+            zone={me.zone}
             value={custom}
             type={length === 'until' ? 'datetime-local' : 'number'}
             onChange={(e) => change(e.target.value)}
@@ -755,7 +759,8 @@ export function DropIns() {
               </label>
               <label>
                 Start · {me.zone}
-                <input
+                <Control
+                  zone={me.zone}
                   required
                   type="datetime-local"
                   value={when}
@@ -774,11 +779,27 @@ export function DropIns() {
             <div className="ap-fields">
               <label>
                 Est. USD each
-                <input name="budget" type="number" min="0" max="10000" defaultValue={10} required />
+                <Control
+                  zone={me.zone}
+                  name="budget"
+                  type="number"
+                  min="0"
+                  max="10000"
+                  defaultValue={10}
+                  required
+                />
               </label>
               <label>
                 Open spots
-                <input required name="capacity" type="number" min="1" max="99" defaultValue={2} />
+                <Control
+                  zone={me.zone}
+                  required
+                  name="capacity"
+                  type="number"
+                  min="1"
+                  max="99"
+                  defaultValue={2}
+                />
               </label>
               <label>
                 Expires in

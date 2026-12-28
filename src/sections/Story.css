@@ -302,3 +302,11 @@
     margin: 2rem auto 0;
   }
 }
+
+/* Preserve the transparent sprite layer as the parent and sticker move independently. */
+.air-routes,.match-burst{isolation:isolate}
+.air-routes img,.match-burst img{
+  background:transparent;mix-blend-mode:normal;color-scheme:only light;
+  pointer-events:none;user-select:none;
+}
+.air-routes img{filter:drop-shadow(0 6px 4px #9941221c)}

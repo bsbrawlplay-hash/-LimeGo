@@ -99,7 +99,7 @@ export function Cover() {
     <div className="mp-cover" aria-hidden="true">
       <div className="mp-emboss">
         <div>
-          freewhen<span>.</span>
+          LimeGo<span>.</span>
         </div>
         <svg viewBox="0 0 160 136" fill="none">
           <g stroke="currentColor" strokeWidth="1.6" opacity=".78">

@@ -27,7 +27,7 @@ export async function downloadCard(stats: ReturnType<typeof summary>, period: st
   }
   box(0, 0, 1080, 1350, 0, forest)
   box(52, 52, 976, 1246, 56, paper)
-  words('freewhen.', 104, 157, 65, forest)
+  words('LimeGo.', 104, 157, 65, forest)
   words(period, 104, 265, 66, forest)
   box(99, 315, 882, 445, 49, lime)
   words(String(stats.count), 141, 612, 325, forest, 526)
@@ -47,13 +47,13 @@ export async function downloadCard(stats: ReturnType<typeof summary>, period: st
   words(stats.category || 'Uncategorized', 112, 1123, 55, forest, 388)
   words('Busiest month', 559, 1054, 34, forest)
   words(stats.month || '—', 559, 1123, 55, forest, 403)
-  words('MEMORY PASSPORT   ·   FREEWHEN', 110, 1237, 32, forest)
+  words('MEMORY PASSPORT   ·   LimeGo', 110, 1237, 32, forest)
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
   if (!blob) throw Error('Image export failed')
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = 'freewhen-wrapped.png'
+  link.download = 'LimeGo-wrapped.png'
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }

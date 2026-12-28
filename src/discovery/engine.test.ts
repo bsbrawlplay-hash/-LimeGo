@@ -26,8 +26,8 @@ function ballot(s: Session, votes: Vote[]) {
   return s
 }
 
-test('at least 120 unique activities across 20 complete categories', () => {
-  assert.ok(activities.length >= 120 && categories.length >= 20)
+test('at least 500 unique activities across 20 complete categories', () => {
+  assert.ok(activities.length >= 500 && categories.length >= 20)
   for (const k of ['title', 'id', 'description'] as const)
     assert.equal(new Set(activities.map((a) => a[k])).size, activities.length)
   for (const a of activities) {

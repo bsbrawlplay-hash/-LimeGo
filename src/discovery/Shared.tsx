@@ -1,3 +1,4 @@
+import { Control, BudgetPicker } from '../components/Controls'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -322,16 +323,7 @@ export function Filters({
         {...bind('budget')}
       />
       {s.budget === 'custom' && (
-        <label className="ds-input">
-          <span>Max USD</span>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={s.exact}
-            onChange={(e) => bind('exact').set(e.target.value)}
-          />
-        </label>
+        <BudgetPicker label="Max per person (USD)" value={s.exact} onChange={bind('exact').set} />
       )}
       <Select label="Mood" choices={[['', 'Any mood'], ...moods]} {...bind('mood')} />
       <Select label="Location" choices={[['', 'Anywhere'], 'Indoor', 'Outdoor']} {...bind('location')} />
@@ -364,7 +356,7 @@ export function Filters({
       {(count || s.group === 'exact' || s.group === '10+') && (
         <label className="ds-input">
           <span>Group size</span>
-          <input
+          <Control
             type="number"
             readOnly={!!count}
             min={s.group === '10+' ? 10 : 2}

@@ -251,6 +251,40 @@ async function check() {
   assert.equal((await read()).profiles.find((p) => p.id === a).privacy.memories, true)
   console.log('PASS expense validation, settlements, opt-in captions')
 
+  const savings = { title: 'Train tickets', target: 3000, entries: [], reached: false }
+  const withoutGoal = (await read()).events[0]
+  await denied(save('events', withoutGoal, { ...withoutGoal, savings }))
+  await as(a)
+  const hosted = (await read()).events[0]
+  const savedByHost = { member: a, by: a, amount: 1000, id: uuid(), at: Date.now() }
+  await save('events', hosted, { ...hosted, savings: { ...savings, entries: [savedByHost] } })
+  await as(b)
+  const baseGoal = (await read()).events[0]
+  const savedByFriend = { member: b, by: b, amount: 2000, id: uuid(), at: Date.now() }
+  const together = { ...savings, entries: [savedByFriend, savedByHost], reached: true }
+  const contribute = (goal) => save('events', baseGoal, { ...baseGoal, savings: goal })
+  await denied(contribute(savings))
+  await denied(contribute({ ...together, target: 2500 }))
+  await denied(contribute({ ...together, reached: false }))
+  await denied(contribute({ ...together, entries: [{ ...savedByFriend, member: a }, savedByHost] }))
+  await denied(contribute({ ...together, entries: [{ ...savedByFriend, amount: 2000.12 }, savedByHost] }))
+  await contribute(together)
+  const funded = (await read()).events[0]
+  assert.deepEqual(funded.savings, together)
+  await denied(save('events', funded, { ...funded, savings: { ...savings, entries: [savedByHost] } }))
+  await save('events', funded, {
+    ...funded,
+    savings: { ...savings, entries: [savedByHost], reached: true },
+  })
+  await as(a)
+  const history = (await read()).events[0]
+  assert.equal(history.savings.reached, true)
+  const removed = { ...history }
+  delete removed.savings
+  await denied(save('events', history, removed))
+  await as(b)
+  console.log('PASS shared goals, attribution, authorization and first-completion history')
+
   const circle = {
     id: uuid(),
     owner: a,

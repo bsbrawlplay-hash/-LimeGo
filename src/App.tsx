@@ -60,7 +60,7 @@ function SignIn({ close, start }: { close: () => void; start: () => void }) {
               explore with a sample crew.
             </p>
             <div className="signin-links">
-              <Action onClick={() => chooseMode('local')}>Open FreeWhen</Action>
+              <Action onClick={() => chooseMode('local')}>Open LimeGo</Action>
               <button type="button" onClick={start}>
                 Plan as a guest
               </button>

@@ -12,7 +12,7 @@ import { Button, Confirm, Empty, Heading, Modal, Panel, People, Route, Share } f
 import { canSeeBucket, connected, toggle, type Bucket, type Wish } from '../data/model'
 import { activities, categories } from '../discovery/catalog'
 import { duration, estimate } from '../discovery/engine'
-import { SymbolArt } from '../discovery/Art'
+import { Toy } from '../discovery/Art'
 import { canAccess } from '../events/domain'
 import { displayTime } from '../time/overlap'
 import { activityOf, catalog, crewIds, journal, matchesFilter, suggestDates } from './domain'
@@ -213,7 +213,7 @@ function IdeaEditor({
         {a && (
           <div className="mp-item">
             <div className="mp-symbol">
-              <SymbolArt name={a.icon} />
+              <Toy activity={a} />
             </div>
             <div>
               <b>{a.category}</b>
@@ -364,7 +364,7 @@ function ListDetail({
             )}
           </div>
         </div>
-        <img src="/art/Suitcase.webp" alt="" />
+        <img src="/art/Suitcase.png" alt="" />
       </Panel>
       {suggestion && (
         <Panel className="mp-suggest">
@@ -442,7 +442,7 @@ function ListDetail({
                 {i.done && <CheckIcon weight="bold" />}
               </button>
               <div className="mp-symbol">
-                <SymbolArt name={a?.icon ?? 'Star'} />
+                {a ? <Toy activity={a} /> : <img src="/art/Star.png" alt="" />}
               </div>
               <div className="mp-copy">
                 <h3>{i.title}</h3>
@@ -582,7 +582,7 @@ export function BucketPage() {
               Create your first list
             </Button>
           </div>
-          <img src="/art/Suitcase.webp" alt="" />
+          <img src="/art/Suitcase.png" alt="" />
         </Panel>
       )}
       {saved.length > 0 && (
@@ -591,7 +591,7 @@ export function BucketPage() {
           {saved.map((a) => (
             <div className="mp-item mp-wish" key={a.id}>
               <div className="mp-symbol">
-                <SymbolArt name={a.icon} />
+                <Toy activity={a} />
               </div>
               <div className="mp-copy">
                 <Route className="ap-text" to={'/app/discover?activity=' + a.id}>

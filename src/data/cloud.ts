@@ -118,7 +118,7 @@ function fault(error: Failure) {
   if (error.code === '23505') return Error('This name or record already exists. Refresh and try again.')
   if (error.code === '42501') return Error('You no longer have permission to make that change.')
   if (error.code === 'PGRST202')
-    return Error('Apply the FreeWhen database migration before using this account.')
+    return Error('Apply the LimeGo database migration before using this account.')
   if (error.code === 'PGRST301') return Error('Sign in to continue.')
   return Error('Could not sync your account. Check the connection and try again.')
 }

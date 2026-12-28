@@ -280,7 +280,7 @@ export function Chat({ session: s }: { session: Session }) {
               ev.preventDefault()
               const note = String(new FormData(ev.currentTarget).get('note') ?? '')
               const record = [
-                'FreeWhen message report',
+                'LimeGo message report',
                 'Plan · ' + e.title,
                 'Message · ' + report.id,
                 'Time · ' + new Date(report.at).toISOString(),
@@ -290,7 +290,7 @@ export function Chat({ session: s }: { session: Session }) {
                 'Note',
                 note,
               ]
-              download('freewhen-report.txt', record.join('\n'), 'text/plain')
+              download('LimeGo-report.txt', record.join('\n'), 'text/plain')
               setReport(undefined)
             }}
           >

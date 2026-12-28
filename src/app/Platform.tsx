@@ -3,21 +3,16 @@ import {
   HouseIcon,
   CalendarDotsIcon,
   CompassIcon,
-  CardsIcon,
-  SpinnerBallIcon,
   UsersIcon,
-  UsersThreeIcon,
-  CalendarCheckIcon,
-  TrayIcon,
-  ListHeartIcon,
-  IdentificationBadgeIcon,
-  GearIcon,
-  DoorOpenIcon,
+  EnvelopeSimpleIcon,
+  SparkleIcon,
+  SidebarSimpleIcon,
   DotsThreeIcon,
   PlusIcon,
   ListIcon,
   XIcon,
 } from '@phosphor-icons/react'
+import { Glide } from '../components/Glide'
 import { Avatar } from '../components/Avatar'
 import { Brand } from '../components/Brand'
 import { localAdapter, type Adapter, type Mode } from '../data/local'
@@ -29,31 +24,54 @@ import { Button, Modal, Panel, Route, Empty } from './ui'
 import { Setup, ProfilePage, Settings } from './Profile'
 import { Companion } from './Companion'
 import { Dashboard } from './Dashboard'
-import { Friends, Circles } from './Social'
+import { Friends, Circles, SecretPlans, DropIns } from './Social'
 import { Plans, CreatePlan } from './Plans'
 import { CalendarPage } from '../time/Calendar'
 import { Room, Rooms } from '../rooms/Rooms'
 import { Ideas, collect } from './Ideas'
 import { AccountAccess, cloudReady } from './access'
 import './platform.css'
+import './limego.css'
 const EventPage = lazy(() => import('../events/EventPage').then((m) => ({ default: m.EventPage })))
 const Passport = lazy(() => import('../memories/index').then((m) => ({ default: m.Passport })))
 const BucketPage = lazy(() => import('../memories/index').then((m) => ({ default: m.BucketPage })))
+const Rewards = lazy(() => import('../memories/Passport').then((m) => ({ default: m.Rewards })))
 const routes = [
   ['/app', 'Home', HouseIcon],
-  ['/app/calendar', 'Availability', CalendarDotsIcon],
-  ['/app/plans', 'Plans', CalendarCheckIcon],
+  ['/app/plans', 'Plans', CalendarDotsIcon],
   ['/app/discover', 'Discover', CompassIcon],
-  ['/app/vibe-match', 'Vibe Match', CardsIcon],
-  ['/app/roulette', 'Roulette', SpinnerBallIcon],
   ['/app/friends', 'Friends', UsersIcon],
-  ['/app/circles', 'Circles', UsersThreeIcon],
-  ['/app/rooms', 'Quick rooms', DoorOpenIcon],
-  ['/app/inbox', 'Inbox', TrayIcon],
-  ['/app/bucket-list', 'Bucket lists', ListHeartIcon],
-  ['/app/passport', 'Passport', IdentificationBadgeIcon],
-  ['/app/settings', 'Settings', GearIcon],
+  ['/app/inbox', 'Inbox', EnvelopeSimpleIcon],
+  ['/app/bucket-list', 'My Space', SparkleIcon],
 ] as const
+const tabs: Record<string, string[][]> = {
+  '/app/plans': [
+    ['plans', 'My plans'],
+    ['calendar', 'Availability'],
+    ['rooms', 'Quick rooms'],
+  ],
+  '/app/discover': [
+    ['discover', 'Library'],
+    ['vibe-match', 'Vibe Match'],
+    ['roulette', 'Roulette'],
+    ['ask-limy', 'Ask Limy'],
+  ],
+  '/app/friends': [
+    ['friends', 'Friends'],
+    ['circles', 'Circles'],
+    ['secret-plans', 'Secret Plans'],
+    ['drop-in', 'Drop-In'],
+  ],
+  '/app/bucket-list': [
+    ['bucket-list', 'Bucket lists'],
+    ['passport', 'Passport'],
+    ['achievements', 'Limy & rewards'],
+  ],
+  '/app/profile': [
+    ['profile', 'Profile'],
+    ['settings', 'Settings'],
+  ],
+}
 function Page() {
   const { path, db, me, friends, update, mode } = useApp()
   switch (path) {
@@ -63,6 +81,12 @@ function Page() {
       return <CalendarPage />
     case '/app/friends':
       return <Friends />
+    case '/app/secret-plans':
+      return <SecretPlans />
+    case '/app/drop-in':
+      return <DropIns />
+    case '/app/achievements':
+      return <Rewards />
     case '/app/circles':
       return <Circles />
     case '/app/rooms':
@@ -79,6 +103,7 @@ function Page() {
       return <ProfilePage />
     case '/app/settings':
       return <Settings />
+    case '/app/ask-limy':
     case '/app/discover':
     case '/app/roulette':
     case '/app/vibe-match':
@@ -161,11 +186,17 @@ function Shell({ add }: { add: () => void }) {
       db.links.filter((l) => !l.accepted && l.to === me.id).length +
       db.circles.filter((c) => c.invited.includes(me.id)).length
     : 0
-  const nav = path.startsWith('/event/') ? '/app/plans' : path.startsWith('/room/') ? '/app/rooms' : path
+  const [rail, collapse] = useState(() => localStorage.getItem('limego.sidebar') === 'rail')
+  const nav =
+    path.startsWith('/event/') || path.startsWith('/room/')
+      ? '/app/plans'
+      : (Object.keys(tabs).find((k) => tabs[k].some(([slug]) => '/app/' + slug === path)) ?? path)
+  const links = tabs[nav]
+  const sub = links?.find(([slug]) => '/app/' + slug === path)
   useEffect(() => {
     show(false)
     pick(false)
-    document.title = (routes.find(([to]) => to === nav)?.[1] ?? 'Profile') + ' · FreeWhen'
+    document.title = (sub?.[1] ?? routes.find(([to]) => to === nav)?.[1] ?? 'Profile') + ' · LimeGo'
     main.current?.focus({ preventScroll: true })
   }, [path, nav])
   useEffect(() => {
@@ -208,7 +239,7 @@ function Shell({ add }: { add: () => void }) {
     return () => window.removeEventListener('freewhen:vibe', match)
   }, [update])
   return (
-    <div className="ap-frame">
+    <div className={'ap-frame' + (rail ? ' lg-rail' : '')}>
       {menu && (
         <button
           type="button"
@@ -226,17 +257,38 @@ function Shell({ add }: { add: () => void }) {
             </button>
           )}
         </div>
+        <button
+          type="button"
+          className="lg-collapse"
+          aria-label={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={rail ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => {
+            localStorage.setItem('limego.sidebar', rail ? 'full' : 'rail')
+            collapse(!rail)
+          }}
+        >
+          <SidebarSimpleIcon size={22} weight="bold" />
+          <span>Collapse</span>
+        </button>
         <nav aria-label="Workspace" onClick={() => show(false)}>
+          <Glide value={nav + (rail ? 'rail' : '') + menu} />
           {routes.map(([to, title, Icon]) => (
-            <Route key={to} to={to} aria-current={nav === to ? 'page' : undefined}>
+            <Route
+              key={to}
+              to={to}
+              aria-label={title}
+              title={rail ? title : undefined}
+              aria-current={nav === to ? 'page' : undefined}
+            >
               <Icon aria-hidden="true" weight={nav === to ? 'fill' : 'bold'} />
-              {title}
+              <span>{title}</span>
               {to === '/app/inbox' && count > 0 && <em>{count}</em>}
             </Route>
           ))}
         </nav>
         <button
           className="ap-side-user"
+          title={rail ? 'Profile and settings' : undefined}
           aria-label="Switch profile"
           onClick={() => {
             show(false)
@@ -260,24 +312,40 @@ function Shell({ add }: { add: () => void }) {
             <ListIcon weight="bold" size={23} />
           </button>
           <Brand />
-          <button className="ap-label" onClick={() => pick(true)}>
-            {labels[mode]}
-          </button>
+          {sub && links ? (
+            <nav className="lg-segments" aria-label="Section">
+              <Glide value={path} />
+              {links.map(([slug, name]) => (
+                <Route key={slug} to={'/app/' + slug} aria-current={sub[0] === slug ? 'page' : undefined}>
+                  {name}
+                </Route>
+              ))}
+            </nav>
+          ) : (
+            <button className="ap-label" onClick={() => pick(true)}>
+              {labels[mode]}
+            </button>
+          )}
           <Companion />
           <div className="ap-actions">
-            <Button onClick={() => plan()}>
-              <PlusIcon weight="bold" />
-              Plan
-            </Button>
-            <Route className="ap-round" to="/app/inbox">
-              <TrayIcon weight="bold" aria-label="Open inbox" size={22} />
+            {path !== '/app' && (
+              <Button aria-label="Make a plan" onClick={() => plan()}>
+                <PlusIcon weight="bold" />
+                Make a plan
+              </Button>
+            )}
+            <Route className="ap-round lg-mail" aria-label="Open inbox" to="/app/inbox">
+              {count > 0 && <i />}
+              <EnvelopeSimpleIcon weight="bold" aria-label="Open inbox" size={22} />
             </Route>
             <button className="ap-round" onClick={() => pick(true)} aria-label="Profile menu">
               <Avatar index={me.avatar} size={42} />
             </button>
           </div>
         </header>
-        {mode === 'demo' && <small className="ap-demo-note">Sample crew · Fictional</small>}
+        {mode === 'demo' && (
+          <small className={'ap-demo-note' + (sub ? ' sub' : '')}>Sample crew · Fictional</small>
+        )}
         <main className="ap-content" tabIndex={-1} ref={main} key={location.pathname + location.search}>
           <Suspense fallback={<p role="status">Opening your plans…</p>}>
             <Page />

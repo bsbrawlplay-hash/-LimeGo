@@ -1,3 +1,4 @@
+import { expanded } from './library.ts'
 // Prices are estimates per person assuming access to the listed equipment.
 // Instructions and materials belong to individual ideas. Access and safety notes
 // are shared by related activities unless a particular outing needs more detail.
@@ -24,6 +25,10 @@ export type Activity = {
   accessibility: string
   checklist: string[]
   icon: string
+  toy?: string
+  family?: string
+  home?: boolean
+  funny?:boolean
   safety: string
 }
 export const moods = ['Chill', 'Active', 'Creative', 'Adventurous', 'Social'] as const
@@ -2198,5 +2203,6 @@ group(
   ],
 )
 
+rows.push(...expanded)
 export const activities = rows
 export const categories = [...new Set(rows.map((a) => a.category))]

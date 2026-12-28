@@ -1,3 +1,4 @@
+import { Control } from '../components/Controls'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeftIcon,
@@ -17,6 +18,7 @@ import {
   CameraIcon,
   CopySimpleIcon,
 } from '@phosphor-icons/react'
+import { Glide } from '../components/Glide'
 import { Weather } from './Weather'
 import { Avatar } from '../components/Avatar'
 import {
@@ -32,7 +34,7 @@ import {
   type RSVP,
 } from './domain'
 import { eventICS, download, parseTime, timeInput } from './calendar'
-import { money, summarize } from './money'
+import { hasBudget, money, summarize } from './money'
 import { Modal, Choice, Empty, stamp, tabs, type EventPageProps, type Session, type Tab } from './shared'
 import { Postcard } from './Cover'
 import { Chat } from './Chat'
@@ -133,7 +135,7 @@ function Details(props: EventPageProps) {
           {active && (
             <button
               className="ev-choice"
-              onClick={() => download('freewhen.ics', eventICS(e), 'text/calendar')}
+              onClick={() => download('LimeGo.ics', eventICS(e), 'text/calendar')}
             >
               <CalendarPlusIcon weight="bold" />
               Export calendar
@@ -176,6 +178,7 @@ function Details(props: EventPageProps) {
         </div>
       </div>
       <nav className="ev-tabs" aria-label="Plan sections">
+        <Glide value={tab} />
         {tabs.map((t) => (
           <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => go(t)}>
             {t}
@@ -314,7 +317,7 @@ function Overview({ session: s, invite }: { session: Session; invite: () => void
               Expenses <ArrowRightIcon />
             </strong>
             <b>{money(paid, e.currency)}</b>
-            <span>{e.budget ? 'of ' + money(e.budget, e.currency) + ' budget' : 'Total paid'}</span>
+            <span>{hasBudget(e) ? 'of ' + money(e.budget, e.currency) + ' budget' : 'Total paid'}</span>
           </button>
         </div>
         {host && active && (
@@ -495,11 +498,12 @@ function Edit({ session: s, close }: { session: Session; close: () => void }) {
         <div className="ev-fields">
           <label>
             Start in {viewerZone || 'local time'}
-            <input type="datetime-local" required name="start" defaultValue={start} />
+            <Control zone={viewerZone} type="datetime-local" required name="start" defaultValue={start} />
           </label>
           <label>
             Minutes
-            <input
+            <Control
+              zone={viewerZone}
               type="number"
               min={1}
               max={525600}
@@ -553,7 +557,7 @@ function Memories({ session: s }: { session: Session }) {
     )
   return (
     <div className="ev-panel ev-memo">
-      <img src="/art/Suitcase.webp" alt="" />
+      <img src="/art/Suitcase.png" alt="" />
       <div>
         <h2>One for the books.</h2>
         <p>

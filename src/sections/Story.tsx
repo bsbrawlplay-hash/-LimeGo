@@ -40,8 +40,8 @@ function Routes() {
           <Avatar index={i} size={150} />
         </div>
       ))}
-      <img className="bag" alt="" src="/art/Suitcase.webp" loading="lazy" />
-      <img className="tiny-star" alt="" src="/art/Star.webp" loading="lazy" />
+      <img className="bag" alt="" src="/art/Suitcase.png" loading="lazy" />
+      <img className="tiny-star" alt="" src="/art/Star.png" loading="lazy" />
     </div>
   )
 }
@@ -95,7 +95,7 @@ export function Match() {
           )
         })}
         {['Star', 'Star', 'Drink', 'Star'].map((name, i) => (
-          <img src={'/art/' + name + '.webp'} alt="" key={i} loading="lazy" />
+          <img src={'/art/' + name + '.png'} alt="" key={i} loading="lazy" />
         ))}
       </div>
       <div className="match-faces" aria-hidden="true">
@@ -119,8 +119,8 @@ export function Match() {
 
 const questions = [
   [
-    'How does FreeWhen find a time?',
-    'Mark the hours you can make. FreeWhen finds the time that works for you and the most friends, then picks the longest stretch. If two options tie, it shows the earlier one.',
+    'How does LimeGo find a time?',
+    'Mark the hours you can make. LimeGo finds the time that works for you and the most friends, then picks the longest stretch. If two options tie, it shows the earlier one.',
   ],
   [
     'Can I plan without an account?',

@@ -1,5 +1,6 @@
 import { lazy, useState } from 'react'
 import { useApp } from './context'
+import { useLocalModel, type LocalWebLLM } from './LocalModel'
 import { People, Route } from './ui'
 import { Discover, Roulette, VibeMatch, type DiscoveryProps } from '../discovery'
 import type { Activity } from '../discovery/catalog'
@@ -35,7 +36,7 @@ function readWindow(user: string) {
     /* Ignore old links without a usable selection. */
   }
 }
-export function Ideas() {
+export function Ideas({ webLLM }: { webLLM?: LocalWebLLM }) {
   const { me, mode, path, friends, db, plan, update } = useApp()
   const canSync = mode === 'cloud' && path === '/app/vibe-match'
   const [shared, setShared] = useState(() => canSync && new URLSearchParams(location.search).has('round'))
@@ -46,7 +47,10 @@ export function Ideas() {
   const hour = match ? local(match.start, me.zone).slot / 4 : 0
   const timeOfDay =
     hour < 6 || hour >= 22 ? 'Night' : hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening'
+  const model = useLocalModel(path === '/app/ask-limy', webLLM)
   const props: DiscoveryProps = {
+    userName: me.name,
+    ...model,
     app: true,
     storageKey: mode + ':' + me.id,
     participants: people.length || match ? group : undefined,

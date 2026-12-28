@@ -26,7 +26,7 @@ export function useChoreography() {
         const rect=logo.getBoundingClientRect()
         tl.from(logo,{x:innerWidth/2-rect.left-rect.width*.5,y:innerHeight*.39-rect.top,scale:1.16,duration:.49,ease:'power3.inOut'},.65)
           .from('.site-header .brand-clock',{scale:.1,opacity:0,ease:'back.out(1.7)',duration:.28},0)
-          .from('.site-header .clock-hands',{rotation:-310,duration:.58},.06)
+          .from('.site-header .lg-leaf',{rotation:-56,scale:.4,duration:.55,ease:'back.out(2)'},.06)
           .from('.site-header .wordmark b',{opacity:0,x:-11,duration:.32},.26)
           .from('.site-header nav,.header-actions,.hero-kicker',{opacity:0,duration:.38},.81)
           .from('#headline .line>span',{opacity:0,y:24,rotation:1,stagger:.059,duration:.414},.92)

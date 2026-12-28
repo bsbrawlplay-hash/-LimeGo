@@ -11,6 +11,7 @@ export type PlanSeed = {
   fromRoom?: string
   wish?: string
   budget?: number
+  currency?: string
   location?: string
   description?: string
 }

@@ -117,8 +117,8 @@ try {
   ]
   await click('Refresh')
   await page.getByText('It’s a vibe!').waitFor({ timeout: 7000 })
-  await click('Lock it in')
-  assert.equal(await page.locator('input[name=title]').inputValue(), 'Sunset Picnic')
+  await click('Create plan')
+  await page.locator('.lg-summary').getByText('Sunset Picnic', { exact: true }).waitFor()
   assert.equal(
     await page.getByRole('dialog').getByRole('button', { name: 'Lou' }).getAttribute('aria-pressed'),
     'true',

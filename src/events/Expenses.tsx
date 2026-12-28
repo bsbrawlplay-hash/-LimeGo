@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -15,6 +15,8 @@ import {
   decimal,
   digits,
   expenseCSV,
+  hasBudget,
+  usage,
   money,
   parseAmount,
   splitExpense,
@@ -25,14 +27,25 @@ import {
 } from './money'
 import { Choice, Empty, Modal, type Session } from './shared'
 
-const colors = ['#c1fa4c', '#ff7139', '#83dcf5', '#ffe580', '#ffb795', '#38c87a']
+import { BudgetSummary, CoinBurst } from './FinanceUI'
+import { Savings } from './SavingsCard'
+import './finance.css'
+
 const labels: Record<Split, string> = { equal: 'Equal', custom: 'Amounts', percentage: 'Percentages' }
 export function Expenses({ session: s }: { session: Session }) {
   const { event: e, host, viewer, name, onChange, cancelled } = s
   const [edit, setEdit] = useState<Expense | null>()
   const [budget, setBudget] = useState(false)
-  const { balances, paid, planned, spending } = summarize(e)
+  const { balances, paid, planned, spending, breakdown } = summarize(e)
   const transfers = suggestSettlements(balances)
+  const outstanding = transfers.length > 0
+  const previouslyOutstanding = useRef(outstanding)
+  const [sparkle, setSparkle] = useState(false)
+  const over = usage(paid, e).over
+  useEffect(() => {
+    setSparkle(previouslyOutstanding.current && !outstanding && paid > 0 && !over)
+    previouslyOutstanding.current = outstanding
+  }, [outstanding, paid, over])
   const format = (n: number) => money(n, e.currency)
   return (
     <section className="ev-stack">
@@ -41,7 +54,7 @@ export function Expenses({ session: s }: { session: Session }) {
         <div className="ev-row">
           <button
             className="ev-link"
-            onClick={() => download('freewhen-expenses.csv', expenseCSV(e), 'text/csv')}
+            onClick={() => download('LimeGo-expenses.csv', expenseCSV(e), 'text/csv')}
           >
             <DownloadSimpleIcon weight="bold" />
             Export CSV
@@ -54,71 +67,15 @@ export function Expenses({ session: s }: { session: Session }) {
           )}
         </div>
       </div>
-      <div className="ev-finance">
-        <div className="ev-line">
-          <div>
-            <small>Paid so far · {e.currency}</small>
-            <h2>{format(paid)}</h2>
-          </div>
-          <div>
-            <small>{e.budget ? 'Event budget' : 'No budget set'}</small>
-            {e.budget > 0 && <h3>{format(e.budget)}</h3>}
-            {host && !cancelled && (
-              <button className="ev-link" onClick={() => setBudget(true)}>
-                <PencilSimpleIcon />
-                {e.budget ? 'Edit budget' : 'Set budget'}
-              </button>
-            )}
-          </div>
-        </div>
-        <div className="ev-meter">
-          {categories.map((key, i) => (
-            <i
-              key={key}
-              style={{
-                width: (100 * (spending[key] ?? 0)) / Math.max(1, paid + planned, e.budget) + '%',
-                background: colors[i],
-              }}
-            />
-          ))}
-          <i
-            style={{
-              width: (100 * planned) / Math.max(1, paid + planned, e.budget) + '%',
-              background: '#fffdf899',
-            }}
-          />
-        </div>
-        <div className="ev-row">
-          {categories.map(
-            (key, i) =>
-              spending[key] > 0 && (
-                <small key={key}>
-                  <i style={{ background: colors[i] }} />
-                  {key} {format(spending[key])}
-                </small>
-              ),
-          )}
-          {planned > 0 && (
-            <small>
-              <i style={{ background: '#fffdf899' }} />
-              Estimated {format(planned)}
-            </small>
-          )}
-        </div>
-        <div className="ev-line">
-          {e.budget > 0 ? (
-            <>
-              <strong>
-                {format(Math.abs(e.budget - paid - planned))}{' '}
-                {paid + planned > e.budget ? 'over budget' : 'left'}
-                {planned > 0 ? ' incl. estimates' : ''}
-              </strong>
-              <small>About {format(Math.round(e.budget / e.participants.length))} budget per invitee</small>
-            </>
-          ) : (
-            <small>Estimates count toward the budget. Only paid items affect balances.</small>
-          )}
-        </div>
+      <div className="lg-finance">
+        <BudgetSummary
+          session={s}
+          paid={paid}
+          planned={planned}
+          spending={spending}
+          edit={() => setBudget(true)}
+        />
+        <Savings session={s} />
       </div>
       <div className="ev-split">
         <div className="ev-stack">
@@ -242,7 +199,12 @@ export function Expenses({ session: s }: { session: Session }) {
           <h3>Balances</h3>
           {e.participants.map((p) => (
             <div className="ev-line ev-cost" key={p.id}>
-              <strong>{p.name}</strong>
+              <div>
+                <strong>{p.name}</strong>
+                <small>
+                  Paid {format(breakdown[p.id].paid)} · Share {format(breakdown[p.id].share)}
+                </small>
+              </div>
               <span className={balances[p.id] < 0 ? 'ev-warn' : ''}>
                 {balances[p.id] > 0
                   ? 'Gets ' + format(balances[p.id])
@@ -252,7 +214,11 @@ export function Expenses({ session: s }: { session: Session }) {
               </span>
             </div>
           ))}
-          {paid > 0 && !transfers.length && <p role="status">All settled!</p>}
+          {paid > 0 && !outstanding && (
+            <p role="status" className={'lg-settled' + (sparkle ? ' lg-spark' : '')}>
+              <CheckIcon weight="bold" /> All settled! {sparkle && <CoinBurst />}
+            </p>
+          )}
         </article>
       </div>
       {edit !== undefined && !cancelled && (
@@ -268,19 +234,19 @@ function Budget({ session: s, close }: { session: Session; close: () => void }) 
   const [currency, setCurrency] = useState(e.currency)
   const [unit, setUnit] = useState<'total' | 'person'>('total')
   const [error, setError] = useState('')
-  const locked = !!(e.expenses.length || e.settlements.length)
+  const locked = !!(e.expenses.length || e.settlements.length || e.savings)
   return (
     <Modal title="Event budget" close={close}>
       <form
         onSubmit={(ev) => {
           ev.preventDefault()
           try {
-            const raw = String(new FormData(ev.currentTarget).get('amount') ?? '')
-            const value = parseAmount(raw, currency)
+            const raw = String(new FormData(ev.currentTarget).get('amount') ?? '').trim()
+            const value = raw ? parseAmount(raw, currency) : 0
             const budget = unit === 'total' ? value : value * e.participants.length
             if (!Number.isSafeInteger(budget) || budget > 1e12)
               throw Error('The total budget is too large.')
-            s.onChange({ ...e, currency, budget })
+            s.onChange({ ...e, currency, budget, budgetSet: raw !== '' })
             close()
           } catch (err) {
             setError((err as Error).message)
@@ -325,9 +291,9 @@ function Budget({ session: s, close }: { session: Session; close: () => void }) 
             key={currency + unit}
             inputMode="decimal"
             name="amount"
-            required
+            placeholder="No limit"
             defaultValue={
-              currency === e.currency
+              hasBudget(e) && currency === e.currency
                 ? decimal(
                     unit === 'total' ? e.budget : Math.round(e.budget / e.participants.length),
                     currency,
@@ -338,9 +304,10 @@ function Budget({ session: s, close }: { session: Session; close: () => void }) 
         </label>
         <small>
           {unit === 'person' ? 'Applies to the current ' + e.participants.length + ' invitees. ' : ''}
+          Leave blank for no limit. Enter zero to plan a free event.{' '}
           {locked
-            ? 'Remove all costs and transfers to change currency.'
-            : 'Currency changes do not convert amounts. Enter zero to clear the budget.'}
+            ? 'The currency is fixed while costs, transfers or a savings goal exist.'
+            : 'Changing currency does not convert amounts.'}
         </small>
         {error && <p role="alert">{error}</p>}
         <button type="submit" className="ev-btn">

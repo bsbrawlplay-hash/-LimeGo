@@ -1,3 +1,4 @@
+import { toyId, spaceArtwork } from './toys.ts'
 import { activities, type Activity } from './catalog.ts'
 
 export type Person = { id: string; name: string; avatar: number }
@@ -7,6 +8,9 @@ export type DiscoveryProps = {
   onBucket: (activity: Activity) => void
   canPlan?: boolean
   app?: boolean
+  userName?: string
+  readIntent?: (query: string) => Promise<string>
+  localModelControl?: import('react').ReactNode
   storageKey?: string
   memberPreferences?: string[][]
   saved?: string[]
@@ -26,6 +30,9 @@ export type Criteria = {
   minPeople?: number
   maxPeople?: number
   budget?: number
+  floor?: number
+  home?: boolean
+  funny?: boolean
   minutes?: number
   location?: string
   mood?: string
@@ -37,11 +44,29 @@ export type Criteria = {
   exclude?: string[]
   previous?: string[]
   preferred?: string[]
+  saved?: string[]
   memberPreferences?: string[][]
   custom?: string[]
 }
 
+export const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+const index = new Map(
+  activities.map((a) => [a, fold([a.title, a.description, a.category, a.family].join(' '))]),
+)
+function contains(a: Activity, query: string) {
+  const haystack = index.get(a) ?? fold([a.title, a.description, a.category, a.family].join(' '))
+  return fold(query)
+    .split(' ')
+    .every((term) => haystack.includes(term))
+}
 export function eligible(a: Activity, c: Criteria) {
+  if ((c.home && !a.home) || (c.funny && !a.funny)) return false
   if (c.exclude?.includes(a.id) || (c.custom && !c.custom.includes(a.id))) return false
   if (c.minPeople != null) {
     const max = c.maxPeople ?? c.minPeople
@@ -50,6 +75,7 @@ export function eligible(a: Activity, c: Criteria) {
     if (a.minPeople > c.minPeople || a.maxPeople < max) return false
   }
   if (c.budget != null && (!Number.isFinite(c.budget) || a.maxBudget > c.budget)) return false
+  if (c.floor != null && (!Number.isFinite(c.floor) || c.floor < 0 || a.minBudget < c.floor)) return false
   if (c.minutes != null && (!Number.isFinite(c.minutes) || a.minutes > c.minutes)) return false
   if (c.location && a.location !== 'Either' && c.location !== a.location) return false
   if (c.energy && a.energy !== c.energy) return false
@@ -62,13 +88,7 @@ export function eligible(a: Activity, c: Criteria) {
   )
     return false
   if (c.category && c.category !== a.category) return false
-  if (
-    c.search &&
-    !(a.title + ' ' + a.description + ' ' + a.category)
-      .toLowerCase()
-      .includes(c.search.trim().toLowerCase())
-  )
-    return false
+  if (c.search && !contains(a, c.search)) return false
   return true
 }
 
@@ -90,13 +110,21 @@ export function recommend(c: Criteria, list = activities) {
         score += (group / (c.memberPreferences?.length || 1)) * 18
         reasons.push('fits ' + group + ' ' + (group === 1 ? 'preference' : 'preferences'))
       }
+      if (c.saved?.includes(a.id)) {
+        score += 6
+        reasons.push('one of your saved ideas')
+      }
       if (c.previous?.includes(a.id)) score -= 20
       else if (c.previous?.length) reasons.push('new to your crew')
       if (c.minutes != null) {
         score += Math.min(1, a.minutes / c.minutes) * 5
         reasons.push('fits your ' + duration(c.minutes) + ' window')
       }
-      if (c.budget != null) reasons.push('within budget')
+      if (c.budget != null) reasons.push(c.budget === 0 ? 'no extra cost' : 'within budget')
+      if (c.minPeople) reasons.unshift('fits ' + c.minPeople + ' people')
+      if (c.time) reasons.push('works in the ' + c.time.toLowerCase())
+      if (c.funny) reasons.unshift('good for a laugh')
+      if (c.home) reasons.unshift('play at home')
       if (c.weather)
         reasons.push(
           ['Hot', 'Cold', 'Rain'].includes(c.weather)
@@ -255,6 +283,6 @@ export function wheelSlice(pool: Activity[], limit = 8, random = Math.random) {
   }
   const unique: Activity[] = [],
     extras: Activity[] = []
-  for (const a of shuffled) (unique.some((x) => x.icon === a.icon) ? extras : unique).push(a)
-  return [...unique, ...extras].slice(0, limit)
+  for (const a of shuffled) (unique.some((x) => toyId(x) === toyId(a)) ? extras : unique).push(a)
+  return spaceArtwork([...unique, ...extras].slice(0, limit), (a) => a)
 }

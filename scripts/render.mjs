@@ -22,7 +22,8 @@ try {
       )
     }
   })
-  for (const name of ['limy', 'travel', 'Star', 'Drink', 'Suitcase']) {
+  const parts = ['Star', 'Drink', 'Suitcase']
+  for (const name of process.argv.includes('--props') ? parts : ['limy', 'travel', ...parts]) {
     const full = name === 'limy' || name === 'travel'
     await page.goto('about:blank')
     await page.setViewportSize(full ? { width: 1080, height: 972 } : { width: 360, height: 360 })
@@ -39,14 +40,33 @@ try {
       undefined,
       { polling: 300, timeout: 16000 },
     )
-    const data = await canvas.evaluate((node) => node.toDataURL('image/webp', 0.94))
-    images.set(name, Buffer.from(data.split(',')[1], 'base64'))
+    // Decorative sprites use straight-alpha PNG. Reject a nontransparent clear
+    // before it reaches the moving layers, even if the preview looks correct.
+    const data = await canvas.evaluate((node, full) => {
+      if (full) return node.toDataURL('image/webp', 0.94)
+      const test = document.createElement('canvas')
+      const w = (test.width = node.width)
+      const h = (test.height = node.height)
+      const ctx = test.getContext('2d')
+      ctx.drawImage(node, 0, 0)
+      const pixels = ctx.getImageData(0, 0, w, h).data
+      let opaque = 0
+      for (let i = 0; i < w * h; i++) {
+        const alpha = pixels[4 * i + 3]
+        if (alpha && (i % w < 2 || i % w >= w - 2 || i < 2 * w || i >= w * (h - 2)))
+          throw Error('Decorative artwork touches the frame')
+        if (alpha === 255) opaque++
+      }
+      if (opaque < w * h * 0.04) throw Error('Missing prop render')
+      return test.toDataURL('image/png')
+    }, full)
+    images.set(name + (full ? '.webp' : '.png'), Buffer.from(data.split(',')[1], 'base64'))
   }
 } finally {
   await browser?.close()
   await server.close()
 }
 for (const [name, buffer] of images) {
-  await writeFile('public/art/' + name + '.webp', buffer)
+  await writeFile('public/art/' + name, buffer)
   console.log(name, buffer.length + ' bytes')
 }

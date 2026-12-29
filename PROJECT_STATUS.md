@@ -1,15 +1,24 @@
-# LimeGo project status
+# LimeGo public preview · 0.1.0
 
-The React and Vite app runs locally via **Start LimeGo.cmd** or `npm run dev`. Try [Discover with sample profiles](http://127.0.0.1:5173/app/discover?demo=1). Existing profile keys, deep links, event identifiers and stored records are preserved.
+[Getting started](README.md#getting-started) · [Testing](TESTING.md) · [Roadmap](ROADMAP.md)
 
-- The LimeGo brand, six-section navigation, dashboard, Quick Plan, Discover, Ask Limy, Vibe Match, expense summaries and shared savings tracker are integrated. Savings are records only.
-- The 522 activities use stable IDs and shared, pre-rendered clay artwork. The 73 transparent WebPs include the savings pig. Source models live in [scripts/miniatures](scripts/miniatures). The suitcase, drink and star use transparent PNG exports from the original 3D models.
-- The production build, TypeScript, focused tests and in-memory database checks passed. The latest changes add sculpted sneakers to both Limy poses, center the landing duration selector and refine 18 illustrations. The scene and activity checks passed. Browser checks covered Quick Plan, savings, artwork transparency and wheel selection.
+## Ready to try locally
 
-## Remaining limits
+The application runs without an account. Use the fictional sample crew to explore overlapping schedules, friend groups, Drop-In invitations, private rooms, shared activity choices and event planning. Local and sample workspaces are separate and stay in this browser. Profile switching is a demo convenience and does not authenticate users.
 
-Local profiles share one browser. Hosted authentication and cross-device behavior still need verification on an authorized Supabase project. Apply pending migrations in order, including the catalog and savings updates in [BACKEND.md](BACKEND.md). No remote deployment or database changes were made.
+The activity catalog has 522 entries and 73 shared WebP illustrations, including the savings pig. The [miniature studio](scripts/miniatures) contains the source models. The [mascot detail sheet](docs/limy-details.png) shows the character and prop work.
 
-Ask Limy runs locally with rules by default. The optional on-device model requires a compatible, already-installed model. Its integration was tested with simulated APIs. No weights were downloaded.
+The original FreeWhen package name, storage prefixes and existing activity identifiers are retained for compatibility. The public product name is LimeGo.
 
-The reported black rectangles around the original suitcase and star could not be reproduced in Edge. Replacement PNGs were checked against contrasting backgrounds and at multiple angles. The previous activity renders had measurable alpha at the image borders. All new renders have clear borders.
+## Verification
+
+The preview passed the Node 24 production build, 51 logic tests and 13 in-memory database checks. Portfolio screens were captured in a clean browser context against the production build. [Testing](TESTING.md) distinguishes the broader browser journeys from these checks.
+
+## Boundaries
+
+- Account mode is optional. Hosted authentication, email delivery, provider redirects, access revocation and cross-device changes require verification on a configured project. See [Backend](BACKEND.md).
+- Local Secret Plans should use fictional profiles. Guest snapshot links contain the sample names and hours in the fragment.
+- Savings, reimbursements and expenses are ledger entries. No payment service is connected.
+- Ask Limy runs local rules. Optional browser inference requires consent and an installed model. The model interface has been exercised with simulated APIs.
+- Forecast requests are opt-in. See [Weather](WEATHER.md).
+- No public app deployment has been verified. The GitHub release is a source preview.

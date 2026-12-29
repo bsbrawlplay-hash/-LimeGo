@@ -14,8 +14,18 @@ The table describes implementation scope. [Project status](PROJECT_STATUS.md) tr
 | D · Group planning | Guest snapshots, Quick Rooms, temporary availability, Drop-In invitations, fictional Secret Plans demo and event management | Verify invitation revocation, expiry and mutual matching on a configured server with multiple devices. |
 | E · Event tools | Conversations, polls, checklists, expenses, savings goals, settlements, directions and calendar export | Exercise simultaneous edits and recovery from interrupted connections. Check optional [weather and daylight](WEATHER.md) behavior for the deployment. |
 | F · Memories | Personal and shared bucket lists, passport stamps, summaries, achievements and cosmetic accessories | Refine companion reactions and extend the illustration set using actual event states. |
-| G · Account services | Optional Supabase adapter, sign-in UI, migrations, permission checks and shared voting operations | Configure a private test project, verify provider callbacks, access controls and cross-device refresh before any public release. |
+| G · Account services | Optional Supabase adapter, sign-in UI, migrations, permission checks and shared voting operations | Configure a private test project, verify provider callbacks, access controls and cross-device refresh before a hosted rollout. |
 | H · Quality | Logic, browser and database checks, desktop composition and responsive layouts | Continue assistive-technology, browser, performance and physical-device testing. Record limitations alongside results. |
+
+## Preview checklist
+
+- [x] Compare recurring hours in each participant’s time zone.
+- [x] Offer a local voting deck and filtered roulette.
+- [x] Connect event creation, spending records and passport stamps.
+- [x] Produce widescreen and vertical launch films.
+- [ ] Verify sign-in, updates and permission changes on independent devices.
+- [ ] Test keyboard and screen reader journeys with a broader group.
+- [ ] Review the experience of recovering from an interrupted save.
 
 ## Next verification work
 
@@ -24,7 +34,7 @@ The table describes implementation scope. [Project status](PROJECT_STATUS.md) tr
 3. Review how stale data, offline edits and failed saves are explained. Confirm recovery leaves the user’s last successful changes intact.
 4. Review the product with a small group planning a real outing. Use their feedback to prioritize the next changes.
 
-## Later releases
+## Exploratory ideas
 
 - **Dedicated mobile design** — revisit one-handed planning, touch selection and small-screen navigation on real devices.
 - **Progressive Web App installation** — design installation, offline boundaries and update recovery.

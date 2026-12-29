@@ -1,8 +1,10 @@
 # LimeGo design system
 
-The approved reference is the Git tag `approved-phase-1`. The first screen should feel like an invitation from a friend. Preserve the cream canvas, the smiling lime and wordmark, the two-line headline “Less planning. More living.” and the hand-drawn orange underline. Keep Limy floating to the right, with room for the leaf, calendar, star, drink and bubbles. The yellow shoreline marks the transition to availability.
+The [original landing page](https://github.com/bsbrawlplay-hash/-LimeGo/tree/05e959c) established the composition. The first screen should feel like an invitation from a friend. Preserve the cream canvas, the smiling lime and wordmark, the two-line headline “Less planning. More living.” and the hand-drawn orange underline. Keep Limy floating to the right, with room for the leaf, calendar, star, drink and bubbles. The yellow shoreline marks the transition to availability.
 
 ## Palette
+
+![LimeGo typography and eight interface colors](docs/assets/branding/palette.png)
 
 Use the CSS variables in [src/styles.css](src/styles.css). Pair the light summer colors with forest text. Use soft white for text on forest.
 

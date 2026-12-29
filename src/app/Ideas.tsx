@@ -7,6 +7,7 @@ import type { Activity } from '../discovery/catalog'
 import { toggle, type Profile, type Workspace } from '../data/model'
 import { local, windowLabel, type WindowMatch } from '../time/overlap'
 
+const GroupWheel = lazy(() => import('./GroupWheel'))
 const GroupVibes = lazy(() => import('./GroupVibes'))
 const personal = (db: Workspace, user: string) =>
   db.buckets.find((b) => b.owner === user && !b.circle && !b.friends.length)
@@ -118,7 +119,11 @@ export function Ideas({ webLLM }: { webLLM?: LocalWebLLM }) {
       ) : path === '/app/vibe-match' ? (
         <VibeMatch {...props} />
       ) : path === '/app/roulette' ? (
-        <Roulette {...props} />
+        mode === 'cloud' ? (
+          <GroupWheel options={props} people={people.map((p) => p.id)} />
+        ) : (
+          <Roulette {...props} />
+        )
       ) : (
         <Discover {...props} />
       )}

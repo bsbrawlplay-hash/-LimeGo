@@ -1,3 +1,4 @@
+import { share } from '../paths'
 import { useMemo, useState } from 'react'
 import {
   ArrowUpRightIcon,
@@ -260,8 +261,7 @@ function IdeaEditor({
               </select>
             </label>
             <small>
-              Attaching a completed event checks off this idea. Only event members can see the event
-              details.
+              Attaching a completed event checks off this idea. Only event members can see the event details.
             </small>
           </>
         )}
@@ -322,7 +322,7 @@ function ListDetail({
       when,
       people: ids.filter((id) => id !== me.id && (circle || connected(db, me.id, id))),
     })
-  const url = location.origin + '/app/bucket-list?list=' + encodeURIComponent(bucket.id) + '&' + mode + '=1'
+  const url = share('/app/bucket-list?list=') + encodeURIComponent(bucket.id) + '&' + mode + '=1'
   return (
     <>
       <Panel className="mp-board">
@@ -441,9 +441,7 @@ function ListDetail({
               >
                 {i.done && <CheckIcon weight="bold" />}
               </button>
-              <div className="mp-symbol">
-                {a ? <Toy activity={a} /> : <img src="/art/Star.png" alt="" />}
-              </div>
+              <div className="mp-symbol">{a ? <Toy activity={a} /> : <img src="/art/Star.png" alt="" />}</div>
               <div className="mp-copy">
                 <h3>{i.title}</h3>
                 <small>

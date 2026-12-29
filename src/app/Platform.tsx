@@ -1,3 +1,4 @@
+import { at, routePath } from '../paths'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   HouseIcon,
@@ -32,6 +33,8 @@ import { Ideas, collect } from './Ideas'
 import { AccountAccess, cloudReady } from './access'
 import './platform.css'
 import './limego.css'
+const Messages = lazy(() => import('./Messages'))
+const GuestAccess = lazy(() => import('../rooms/GuestAccess').then((m) => ({ default: m.GuestAccess })))
 const EventPage = lazy(() => import('../events/EventPage').then((m) => ({ default: m.EventPage })))
 const Passport = lazy(() => import('../memories/index').then((m) => ({ default: m.Passport })))
 const BucketPage = lazy(() => import('../memories/index').then((m) => ({ default: m.BucketPage })))
@@ -94,7 +97,12 @@ function Page() {
     case '/app/plans':
       return <Plans />
     case '/app/inbox':
-      return <Plans inbox />
+      return (
+        <>
+          {mode === 'cloud' && <Messages key={location.search} />}
+          <Plans inbox />
+        </>
+      )
     case '/app/bucket-list':
       return <BucketPage />
     case '/app/passport':
@@ -175,16 +183,18 @@ function Shell({ add }: { add: () => void }) {
   const main = useRef<HTMLElement>(null)
   const sidebar = useRef<HTMLElement>(null)
   const count = me.privacy.notifications
-    ? db.events.reduce(
-        (n, e) =>
-          n +
-          (canAccess(e, me.id)
-            ? unreadCount(e, me.id) + Number(!e.rsvp[me.id] && e.status === 'upcoming')
-            : 0),
-        0,
-      ) +
-      db.links.filter((l) => !l.accepted && l.to === me.id).length +
-      db.circles.filter((c) => c.invited.includes(me.id)).length
+    ? db.alerts
+      ? db.alerts.filter((n) => !n.opened).length
+      : db.events.reduce(
+          (n, e) =>
+            n +
+            (canAccess(e, me.id)
+              ? unreadCount(e, me.id) + Number(!e.rsvp[me.id] && e.status === 'upcoming')
+              : 0),
+          0,
+        ) +
+        db.links.filter((l) => !l.accepted && l.to === me.id).length +
+        db.circles.filter((c) => c.invited.includes(me.id)).length
     : 0
   const [rail, collapse] = useState(() => localStorage.getItem('limego.sidebar') === 'rail')
   const nav =
@@ -241,12 +251,7 @@ function Shell({ add }: { add: () => void }) {
   return (
     <div className={'ap-frame' + (rail ? ' lg-rail' : '')}>
       {menu && (
-        <button
-          type="button"
-          aria-label="Close navigation"
-          className="ap-dim"
-          onClick={() => show(false)}
-        />
+        <button type="button" aria-label="Close navigation" className="ap-dim" onClick={() => show(false)} />
       )}
       <aside ref={sidebar} id="app-menu" className={'ap-side' + (menu ? ' open' : '')}>
         <div className="ap-row">
@@ -427,7 +432,7 @@ function Shell({ add }: { add: () => void }) {
                 onClick={async () => {
                   try {
                     await (await import('../data/cloud')).signOut()
-                    location.assign('/')
+                    location.assign(at('/'))
                   } catch (e) {
                     notify((e as Error).message)
                   }
@@ -436,11 +441,11 @@ function Shell({ add }: { add: () => void }) {
                 Sign out
               </Button>
             ) : (
-              <a className="ap-text" href="/app?cloud=1">
+              <a className="ap-text" href={at('/app?cloud=1')}>
                 Open personal account
               </a>
             ))}
-          <a href="/" className="ap-text">
+          <a href={at('/')} className="ap-text">
             Back to the website
           </a>
         </Modal>
@@ -456,11 +461,13 @@ const mode: Mode = params.has('cloud')
     ? 'local'
     : params.has('demo')
       ? 'demo'
-      : chosen === 'demo' || chosen === 'cloud'
+      : chosen === 'demo' || chosen === 'cloud' || chosen === 'local'
         ? chosen
-        : 'local'
+        : cloudReady
+          ? 'cloud'
+          : 'local'
 const key = 'fw.viewer.' + mode
-const route = () => location.pathname.replace(/\/$/, '') + location.search
+const route = () => routePath().replace(/\/$/, '') + location.search
 function remember(id: string) {
   if (mode === 'cloud') return
   localStorage.setItem(key, id)
@@ -485,6 +492,19 @@ function sound() {
   }
 }
 export default function Platform() {
+  const roomId = routePath().match(/^\/room\/([a-f0-9-]{36})$/i)?.[1]
+  const [guest, showGuest] = useState(Boolean(roomId && localStorage.getItem('limego.guest.' + roomId)))
+  const [hints, prefill] = useState<{ name: string; username: string }>()
+  const [offline, disconnect] = useState(!navigator.onLine)
+  useEffect(() => {
+    const check = () => disconnect(!navigator.onLine)
+    window.addEventListener('offline', check)
+    window.addEventListener('online', check)
+    return () => {
+      window.removeEventListener('offline', check)
+      window.removeEventListener('online', check)
+    }
+  }, [])
   const [db, setDb] = useState<Workspace>(),
     [viewer, setViewer] = useState('')
   const [page, visit] = useState(route),
@@ -513,7 +533,7 @@ export default function Platform() {
     setViewer(id)
     add(false)
     open(undefined)
-    if (!location.pathname.startsWith('/room/') || !location.search.includes('invite=')) go('/app')
+    if (!routePath().startsWith('/room/') || !location.search.includes('invite=')) go('/app')
   }
   useEffect(() => {
     sessionStorage.setItem('fw.mode', mode)
@@ -526,6 +546,7 @@ export default function Platform() {
           : { adapter: localAdapter(mode), id: sessionStorage.getItem(key) || localStorage.getItem(key) }
       const data = await a.read()
       if (!live) return
+      if (mode === 'cloud') prefill((await import('../data/cloud')).profileHints)
       adapter.current = a
       setViewer(
         mode === 'cloud' ? id! : (data.profiles.find((p) => p.id === id)?.id ?? data.profiles[0]?.id ?? ''),
@@ -611,17 +632,24 @@ export default function Platform() {
       )}
     </div>
   )
+  if (!db && guest && roomId && issue === 'Sign in to continue.')
+    return <GuestAccess id={roomId} back={() => showGuest(false)} />
   if (!db)
     return (
       <div className="fw-platform ap-onboard-wrap">
         <Panel>
           <Brand />
           {issue === 'Sign in to continue.' && cloudReady ? (
-            <AccountAccess guest={() => location.assign('/#guest')} />
+            <>
+              {roomId && params.has('invite') && (
+                <Button onClick={() => showGuest(true)}>Join room as guest</Button>
+              )}
+              <AccountAccess guest={() => (roomId ? showGuest(true) : location.assign(at('/#guest')))} />
+            </>
           ) : issue ? (
             <>
               {warning}
-              <a href="/">Return home</a>
+              <a href={at('/')}>Return home</a>
             </>
           ) : (
             <p role="status">Opening your workspace…</p>
@@ -633,6 +661,11 @@ export default function Platform() {
   return (
     <div className={'fw-platform' + (me && !me.privacy.motion ? ' no-motion' : '')}>
       {warning}
+      {mode === 'cloud' && offline && (
+        <div className="ap-alert" role="alert">
+          Offline · Changes cannot be saved until you reconnect.
+        </div>
+      )}
       {saving && (
         <div className="ap-saving" role="status">
           Saving…
@@ -642,6 +675,7 @@ export default function Platform() {
         <div className="ap-onboard-wrap" inert={saving}>
           <Setup
             account={mode === 'cloud'}
+            hints={hints}
             taken={db.profiles.map((p) => p.username)}
             exit={adding ? () => add(false) : undefined}
             save={(profile) => {

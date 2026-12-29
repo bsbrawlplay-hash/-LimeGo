@@ -1,3 +1,4 @@
+import { share, at } from '../paths'
 import { BudgetPicker } from '../components/Controls'
 import { useState } from 'react'
 import { Sun, Brand } from '../components/Brand'
@@ -10,7 +11,7 @@ import { CheckIcon } from '@phosphor-icons/react'
 const zones = Array.from(
   new Set([Intl.DateTimeFormat().resolvedOptions().timeZone, 'UTC', ...Intl.supportedValuesOf('timeZone')]),
 )
-const visibility: Visibility[] = ['Friends', 'Selected', 'Only me']
+const visibility: Visibility[] = ['Friends', 'Selected', 'Circles', 'Only me']
 const tags = [
   'Food & drinks',
   'Sports',
@@ -29,15 +30,30 @@ export function Setup({
   save,
   taken,
   exit,
+  hints,
   account = false,
 }: {
   existing?: Profile
   save: (p: Profile) => void
   taken: string[]
   exit?: () => void
+  hints?: { name: string; username: string }
   account?: boolean
 }) {
-  const [draft, set] = useState(() => existing ?? profile('', '', 0, zones[0], 'Evenings'))
+  const [draft, set] = useState(
+    () => existing ?? profile(hints?.name ?? '', hints?.username ?? '', 0, zones[0], 'Evenings'),
+  )
+  const [localProfiles] = useState<Profile[]>(() => {
+    if (account && !existing)
+      try {
+        const records = JSON.parse(localStorage.getItem('freewhen.v2.local') || 'null')
+        if (records?.version === 2 && Array.isArray(records.profiles)) return records.profiles
+      } catch {
+        /* Unavailable storage never prevents signup. */
+      }
+    return []
+  })
+  const [source, selectSource] = useState('')
   const [stage, step] = useState(0)
   const [when, typical] = useState('Evenings')
   const patch = (data: Partial<Profile>) => set({ ...draft, ...data })
@@ -72,7 +88,20 @@ export function Setup({
             step(1)
             return
           }
-          save({ ...draft, name: draft.name.trim(), weekly: existing ? draft.weekly : preset(when) })
+          const local = localProfiles.find((p) => p.id === source)
+          save({
+            ...draft,
+            name: draft.name.trim(),
+            weekly: existing ? draft.weekly : preset(when),
+            ...(local
+              ? {
+                  saved: local.saved,
+                  preferences: local.preferences,
+                  budget: local.budget,
+                  rejected: local.rejected,
+                }
+              : {}),
+          })
         }}
       >
         {!existing && (
@@ -128,13 +157,18 @@ export function Setup({
                 maxLength={22}
                 placeholder="summerfriend"
                 value={draft.username}
-                onChange={(e) =>
-                  patch({ username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })
-                }
+                onChange={(e) => patch({ username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '') })}
               />
-              <small>
-                {duplicate ? 'This username is taken.' : '3–22 letters, numbers or underscores.'}
-              </small>
+              <small>{duplicate ? 'This username is taken.' : '3–22 letters, numbers or underscores.'}</small>
+            </label>
+            <label>
+              Short bio · visible in search
+              <input
+                maxLength={150}
+                placeholder="Weekend hiker, always up for coffee"
+                value={draft.bio ?? ''}
+                onChange={(e) => patch({ bio: e.target.value })}
+              />
             </label>
             <label>
               Time zone
@@ -195,7 +229,7 @@ export function Setup({
                     }
                   >
                     {visibility
-                      .filter((v) => v !== 'Selected')
+                      .filter((v) => v !== 'Selected' && v !== 'Circles')
                       .map((v) => (
                         <option key={v}>{v}</option>
                       ))}
@@ -215,6 +249,23 @@ export function Setup({
             )}
           </>
         )}
+        {account && !existing && stage === 1 && localProfiles.length > 0 && (
+          <label>
+            Import my saved ideas, hidden ideas, budget and interests
+            <select value={source} onChange={(e) => selectSource(e.target.value)}>
+              <option value="">Start fresh</option>
+              {localProfiles.map((p) => (
+                <option key={p.id} value={p.id}>
+                  Import from @{p.username}
+                </option>
+              ))}
+            </select>
+            <small>
+              Only choose your own local profile. Imported preferences replace the choices above. Schedules,
+              contacts and demo data stay here.
+            </small>
+          </label>
+        )}
         <div className="ap-actions">
           {!existing && stage === 1 && (
             <Button tone="soft" onClick={() => step(0)}>
@@ -231,7 +282,7 @@ export function Setup({
           )}
         </div>
         {!existing && !account && (
-          <a href="/" className="ap-text">
+          <a href={at('/')} className="ap-text">
             Return to landing page
           </a>
         )}
@@ -247,9 +298,7 @@ export function ProfilePage() {
         label="About you"
         action={
           <Share
-            url={
-              location.origin + '/app/friends?user=' + encodeURIComponent(me.username) + '&' + mode + '=1'
-            }
+            url={share('/app/friends?user=') + encodeURIComponent(me.username) + '&' + mode + '=1'}
             title="Share your profile"
             detail={
               mode === 'cloud'
@@ -282,6 +331,56 @@ const controls = [
   ['motion', 'Allow companion and interface motion'],
   ['sound', 'Play soft interaction sounds'],
 ] as const
+function AccountControls({ id }: { id: string }) {
+  const [message, tell] = useState(''),
+    [busy, wait] = useState(false)
+  return (
+    <Panel>
+      <h2>Account security</h2>
+      <a className="ap-text" href={at('/app?cloud=1&reset=1')}>
+        Change password
+      </a>
+      <details>
+        <summary>Delete account</summary>
+        <p>
+          This permanently deletes your profile, conversations you authored outside events, and plans you host
+          for everyone. Shared records in other people’s events may remain. Sign in again first if your
+          session is older than ten minutes.
+        </p>
+        <form
+          className="ap-form"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (
+              new FormData(e.currentTarget).get('confirm') !== 'DELETE' ||
+              !window.confirm('Permanently delete this LimeGo account and all plans you host?')
+            )
+              return
+            wait(true)
+            try {
+              const { social, signOut } = await import('../data/cloud')
+              await social('delete-account', { target: id, confirm: 'DELETE' })
+              await signOut().catch(() => {})
+              location.replace(at('/'))
+            } catch {
+              tell('Unable to delete. Sign out, sign in again and retry.')
+              wait(false)
+            }
+          }}
+        >
+          <label>
+            Type DELETE to confirm
+            <input name="confirm" pattern="DELETE" required autoComplete="off" />
+          </label>
+          <Button type="submit" tone="red" disabled={busy}>
+            Delete my account
+          </Button>
+          {message && <p role="alert">{message}</p>}
+        </form>
+      </details>
+    </Panel>
+  )
+}
 export function Settings() {
   const { me, db, update, mode, friends } = useApp()
   const [erase, setErase] = useState(false)
@@ -308,6 +407,28 @@ export function Settings() {
               </select>
             </label>
           ))}
+          {[me.privacy.availability, me.privacy.now].includes('Circles') && (
+            <>
+              <p>Share with members of these Circles while you both belong. New members are included.</p>
+              <div className="ap-pills">
+                {db.circles
+                  .filter((c) => c.members.includes(me.id))
+                  .map((c) => (
+                    <button
+                      key={c.id}
+                      aria-pressed={me.privacy.circleIds?.includes(c.id) ?? false}
+                      onClick={() =>
+                        update((_, p) => {
+                          p.privacy.circleIds = toggle(p.privacy.circleIds ?? [], c.id)
+                        })
+                      }
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+              </div>
+            </>
+          )}
           {[me.privacy.availability, me.privacy.now].includes('Selected') && (
             <>
               <p>Choose individual friends or add the current members of a Circle.</p>
@@ -395,6 +516,7 @@ export function Settings() {
           <small>Device motion settings take priority. Sound is off until you enable it.</small>
         </Panel>
       </div>
+      {mode === 'cloud' && <AccountControls id={me.id} />}
       {mode !== 'cloud' && (
         <Panel>
           <h3>This browser</h3>

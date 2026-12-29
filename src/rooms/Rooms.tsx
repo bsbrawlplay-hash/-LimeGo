@@ -1,7 +1,8 @@
+import { share } from '../paths'
 import { Control } from '../components/Controls'
 import { Fragment, useMemo, useState } from 'react'
 import { ArrowRightIcon, PlusIcon, LockIcon } from '@phosphor-icons/react'
-import { go, useApp, useTime } from '../app/context'
+import { type AppState, go, useApp, useTime } from '../app/context'
 import { Button, Confirm, Empty, Heading, Modal, Panel, Route, Share } from '../app/ui'
 import { Avatar } from '../components/Avatar'
 import { activities } from '../discovery/catalog'
@@ -120,15 +121,7 @@ function CreateRoom({ close }: { close: () => void }) {
         <div className="ap-fields">
           <label>
             USD min per guest
-            <Control
-              zone={me.zone}
-              name="low"
-              required
-              type="number"
-              min={0}
-              max={100000}
-              defaultValue={0}
-            />
+            <Control zone={me.zone} name="low" required type="number" min={0} max={100000} defaultValue={0} />
           </label>
           <label>
             USD max per guest
@@ -202,7 +195,7 @@ export function Rooms() {
         <h2>One grid for everyone.</h2>
         <p>
           {mode === 'cloud'
-            ? 'Invite people with your private room link. They sign in to join and share only the hours they mark here.'
+            ? 'Invite people with your private room link. Guests can join without an account and share only the hours they mark here.'
             : 'Pass this browser around. Each guest can add a local profile from the profile menu, then join with the invite link. Links only work in this browser.'}
         </p>
       </Panel>
@@ -233,7 +226,8 @@ export function Rooms() {
   )
 }
 export function Room({ id }: { id: string }) {
-  const { db, me } = useApp(),
+  const app = useApp()
+  const { db, me } = app,
     now = useTime(10000)
   const room = db.rooms.find((r) => r.id === id)
   const token = new URLSearchParams(location.search).get('invite') ?? ''
@@ -257,10 +251,20 @@ export function Room({ id }: { id: string }) {
         </Empty>
       </Panel>
     )
-  return <RoomGrid room={room} now={now} />
+  return <RoomGrid room={room} now={now} app={app} />
 }
-function RoomGrid({ room: r, now }: { room: QuickRoom; now: number }) {
-  const { me, mode, update, plan } = useApp()
+export function RoomGrid({
+  room: r,
+  now,
+  app,
+  guest,
+}: {
+  room: QuickRoom
+  now: number
+  app: Pick<AppState, 'me' | 'mode' | 'update' | 'plan'>
+  guest?: boolean
+}) {
+  const { me, mode, update, plan } = app
   const host = r.owner === me.id,
     mine = r.members.find((m) => m.id === me.id),
     live = active(r, now)
@@ -281,10 +285,7 @@ function RoomGrid({ room: r, now }: { room: QuickRoom; now: number }) {
       fn(member)
     })
   const link =
-    location.origin +
-    '/room/' +
-    r.id +
-    '?invite=' +
+    share('/room/' + r.id + '?invite=') +
     r.token +
     (mode === 'cloud' ? '&cloud=1' : mode === 'demo' ? '&demo=1' : '&local=1')
   const scores = tally(r),
@@ -310,7 +311,7 @@ function RoomGrid({ room: r, now }: { room: QuickRoom; now: number }) {
               title="Invite a guest"
               detail={
                 mode === 'cloud'
-                  ? 'Anyone with this link can sign in to join before voting closes.'
+                  ? 'Anyone with this link can join before voting closes. Only account holders can receive a private event invitation.'
                   : 'Use this link in another local profile in the same browser. This room does not sync between devices.'
               }
             />
@@ -525,7 +526,7 @@ function RoomGrid({ room: r, now }: { room: QuickRoom; now: number }) {
                 if (confirm !== 'rotate') d.members = d.members.filter((m) => m.id !== confirm)
               }
             })
-            if (!host) go('/app/rooms')
+            if (!host && !guest) go('/app/rooms')
           }}
         >
           {confirm === 'close'

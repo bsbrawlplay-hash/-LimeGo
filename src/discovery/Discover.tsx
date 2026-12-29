@@ -1,3 +1,4 @@
+import { routePath } from '../paths'
 import { useRef, useState } from 'react'
 import {
   ArrowRightIcon,
@@ -195,7 +196,7 @@ function FilterPanel({
 }
 
 export function Discover(props: DiscoveryProps) {
-  const ask = location.pathname === '/app/ask-limy'
+  const ask = routePath() === '/app/ask-limy'
   const [search, type] = useState('')
   const [filters, setFilters] = useState<Criteria>(() => ({ budget: props.budget }))
   const [panel, setPanel] = useState('')

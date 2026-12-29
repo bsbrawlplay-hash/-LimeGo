@@ -32,12 +32,14 @@ function segment(size: number) {
     ' Z'
   )
 }
-function Panel({
+export function WheelPanel({
   items,
   rotation,
   spinning,
   onSpin,
+  disabled,
 }: {
+  disabled?: boolean
   items: Activity[]
   rotation: number
   spinning: boolean
@@ -122,7 +124,7 @@ function Panel({
           className="ds-hub"
           aria-label="Spin the wheel"
           onClick={onSpin}
-          disabled={!wheelSize || spinning}
+          disabled={!wheelSize || spinning || disabled}
         >
           Spin
         </button>
@@ -209,7 +211,7 @@ function Builder({
     </Sheet>
   )
 }
-export function Roulette(props: DiscoveryProps) {
+export function Roulette(props: DiscoveryProps & { shareWheel?: (items: Activity[]) => void }) {
   const [filters, change] = useState(() => defaults({ ...props, participants: undefined }))
   const [excluded, exclude] = useState<string[]>([])
   const [custom, customize] = useState<string[] | null>(null)
@@ -317,6 +319,16 @@ export function Roulette(props: DiscoveryProps) {
               {custom ? 'Edit wheel' : 'Custom wheel'}
             </button>
           </div>
+          {props.shareWheel && (
+            <button
+              className="ds-btn"
+              type="button"
+              disabled={spinning || items.length < 2 || items.length > 8}
+              onClick={() => props.shareWheel?.(items)}
+            >
+              Share wheel with selected friends
+            </button>
+          )}
           <div className="ds-filter-summary">
             <span role="status">
               {pool.length
@@ -337,7 +349,7 @@ export function Roulette(props: DiscoveryProps) {
           )}
         </div>
         <div className="ds-machine">
-          <Panel items={items} rotation={rotation} spinning={spinning} onSpin={roll} />
+          <WheelPanel items={items} rotation={rotation} spinning={spinning} onSpin={roll} />
           <div className="ds-wheel-list">
             <details>
               <summary>

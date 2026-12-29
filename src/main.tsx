@@ -1,3 +1,4 @@
+import { at, routePath } from './paths'
 import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/bricolage-grotesque/standard.css'
@@ -19,13 +20,13 @@ class Recovery extends Component<{ children: ReactNode }, { failed: boolean }> {
         <button className="action" onClick={() => location.reload()}>
           Try again
         </button>
-        <a href="/">LimeGo home</a>
+        <a href={at('/')}>LimeGo home</a>
       </main>
     )
   }
 }
 const Page =
-  location.pathname === '/'
+  routePath() === '/'
     ? lazy(() => import('./App').then((m) => ({ default: m.App })))
     : lazy(() => import('./app/Platform'))
 createRoot(document.getElementById('root')!).render(

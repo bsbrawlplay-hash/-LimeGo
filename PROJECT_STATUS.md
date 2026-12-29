@@ -1,24 +1,24 @@
-# LimeGo public preview · 0.1.0
+# LimeGo cloud preview
 
-[Getting started](README.md#getting-started) · [Testing](TESTING.md) · [Roadmap](ROADMAP.md)
+## Hosted checks
 
-## Ready to try locally
+The Supabase project **bsbrawlplay-hash's Project** belongs to the **LimeGo** organization. The initial database had no application tables or migrations. The seven [migration files](supabase/migrations) match the hosted migration history. The original four were renumbered to the versions assigned when hosted. Do not replay them on an existing installation.
 
-The application runs without an account. Use the fictional sample crew to explore overlapping schedules, friend groups, Drop-In invitations, private rooms, shared activity choices and event planning. Local and sample workspaces are separate and stay in this browser. Profile switching is a demo convenience and does not authenticate users.
+- `20261229173851` workspace
+- `20261229173853` vibe_rounds
+- `20261229173854` catalog
+- `20261229173855` savings
+- `20261229174332` room_guests
+- `20261229174947` conversations
+- `20261229175622` sharing_controls
 
-The activity catalog has 522 entries and 73 shared WebP illustrations, including the savings pig. The [miniature studio](scripts/miniatures) contains the source models. The [mascot detail sheet](docs/limy-details.png) shows the character and prop work.
+Three temporary identities exercised password sign-in, new-session profile persistence, friend consent, Realtime availability, selected sharing, Circle role checks, chat, unread state, guest ballots, link replacement, event conversion, Vibe results, shared roulette, private interests, Drop-In, expenses, settlement and savings. The unrelated identity failed authorization checks. The anonymous room guest could access only one room and lost access after removal. The hosted runs used independent SDK sessions. See [account setup](BACKEND.md) and [tests](TESTING.md).
 
-The original FreeWhen package name, storage prefixes and existing activity identifiers are retained for compatibility. The public product name is LimeGo.
+## Scope and remaining work
 
-## Verification
-
-The preview passed the Node 24 production build, 51 logic tests and 13 in-memory database checks. Portfolio screens were captured in a clean browser context against the production build. [Testing](TESTING.md) distinguishes the broader browser journeys from these checks.
-
-## Boundaries
-
-- Account mode is optional. Hosted authentication, email delivery, provider redirects, access revocation and cross-device changes require verification on a configured project. See [Backend](BACKEND.md).
-- Local Secret Plans should use fictional profiles. Guest snapshot links contain the sample names and hours in the fragment.
-- Savings, reimbursements and expenses are ledger entries. No payment service is connected.
-- Ask Limy runs local rules. Optional browser inference requires consent and an installed model. The model interface has been exercised with simulated APIs.
-- Forecast requests are opt-in. See [Weather](WEATHER.md).
-- No public app deployment has been verified. The GitHub release is a source preview.
+- Sign-in requires a confirmed account. Public registration and recovery email, production redirects and OAuth still need owner setup and end-to-end testing. No paid services were enabled.
+- Local profiles, sample friends, landing examples and pass-the-device games stay separate. Account setup can import selected personal preferences and saved ideas by explicit choice.
+- An account hosts Quick rooms. Guest links support availability and voting. Guests see confirmation while the invitation is valid. Event conversations, finances and invitations require accounts.
+- Direct and Circle chats store text, edits and deletes with 40-message pages. Rich reactions, replies, pins and stickers are event features. The Inbox groups recent changes and supports read actions. No background push.
+- Roles allow owners to assign admins for Circle name, color and preferences. Owners manage members. Achievements derive from workspace data. Persistent one-time reward delivery, full notification coverage, media uploads and a complete financial audit log remain open. No payments.
+- The current workspace projection, event JSON documents, directory size and serialized writes limit scale. Test concurrent load, retries, retention, account erasure in shared records and public abuse controls before broad rollout.

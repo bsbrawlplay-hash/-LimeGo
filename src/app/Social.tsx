@@ -1,3 +1,4 @@
+import { share, at } from '../paths'
 import { Control } from '../components/Controls'
 import { useState } from 'react'
 import { CheckIcon, UserPlusIcon, LockKeyIcon, PlusIcon } from '@phosphor-icons/react'
@@ -32,7 +33,7 @@ export function ProfileRow({ p, children }: { p: Profile; children?: React.React
         <small>
           {free
             ? p.free!.activity + ' · until ' + displayTime(p.free!.until, me.zone, false)
-            : '@' + p.username}
+            : '@' + p.username + (p.bio ? ' · ' + p.bio : '')}
         </small>
       </div>
       <div className="ap-pills">{children}</div>
@@ -58,9 +59,7 @@ export function Friends() {
         action={
           <Share
             title="Invite a friend"
-            url={
-              location.origin + '/app/friends?user=' + encodeURIComponent(me.username) + '&' + mode + '=1'
-            }
+            url={share('/app/friends?user=') + encodeURIComponent(me.username) + '&' + mode + '=1'}
             detail={
               mode === 'cloud'
                 ? 'Share your username link.'
@@ -98,6 +97,14 @@ export function Friends() {
                   </Button>
                 )}
                 {!row && !p.privacy.requests && <small>Requests off</small>}
+                {row?.accepted && mode === 'cloud' && (
+                  <Route className="ap-btn ap-lime" to={'/app/inbox?friend=' + p.id}>
+                    Message
+                  </Route>
+                )}
+                {row && !row.accepted && (
+                  <small>{row.to === me.id ? 'Incoming request' : 'Request sent'}</small>
+                )}
                 {row?.accepted && (
                   <Button tone="soft" onClick={() => ask({ id: p.id, kind: 'Remove' })}>
                     Remove
@@ -196,7 +203,7 @@ export function SecretPlans() {
           className="ap-text"
           onClick={() => {
             sessionStorage.setItem('fw.mode', 'demo')
-            location.assign('/app/secret-plans')
+            location.assign(at('/app/secret-plans'))
           }}
         >
           Open fictional demo
@@ -304,7 +311,7 @@ export function SecretPlans() {
 }
 const covers = ['var(--blue)', 'var(--lemon)', 'var(--lime)', 'var(--peach)']
 export function Circles() {
-  const { me, db, update, friends, plan } = useApp()
+  const { me, db, update, friends, plan, mode } = useApp()
   const [edit, set] = useState<Circle>()
   const [remove, ask] = useState<Circle>()
   const circles = db.circles.filter((c) => c.members.includes(me.id) || c.invited.includes(me.id))
@@ -375,6 +382,11 @@ export function Circles() {
                     <Button onClick={() => plan({ people: c.members, when: next?.start })}>
                       Plan together
                     </Button>
+                    {mode === 'cloud' && (
+                      <Route className="ap-text" to={'/app/inbox?circle=' + c.id}>
+                        Circle chat
+                      </Route>
+                    )}
                     <Route className="ap-text" to={'/app/calendar?circle=' + c.id}>
                       Calendar
                     </Route>
@@ -393,7 +405,8 @@ export function Circles() {
                     </Route>
                   ))}
                   <div className="ap-row">
-                    {owner && (
+                    <small>{owner ? 'Owner' : c.admins?.includes(me.id) ? 'Admin' : 'Member'}</small>
+                    {(owner || c.admins?.includes(me.id)) && (
                       <Button tone="soft" onClick={() => set(c)}>
                         Manage · {c.invited.length} invited
                       </Button>
@@ -480,25 +493,41 @@ export function Circles() {
               </button>
             ))}
           </div>
-          <b>Invite friends</b>
-          <People
-            people={friends.filter((p) => p.privacy.circles && !edit.members.includes(p.id))}
-            selected={edit.invited}
-            onChange={(invited) => set({ ...edit, invited })}
-          />
-          {!friends.length && <p>Add friends first, or create a private Circle for later.</p>}
-          {db.profiles
-            .filter((p) => p.id !== me.id && edit.members.includes(p.id))
-            .map((p) => (
-              <ProfileRow key={p.id} p={p}>
-                <Button
-                  tone="soft"
-                  onClick={() => set({ ...edit, members: edit.members.filter((id) => id !== p.id) })}
-                >
-                  Remove
-                </Button>
-              </ProfileRow>
-            ))}
+          {edit.owner === me.id && (
+            <>
+              <b>Invite friends</b>
+              <People
+                people={friends.filter((p) => p.privacy.circles && !edit.members.includes(p.id))}
+                selected={edit.invited}
+                onChange={(invited) => set({ ...edit, invited })}
+              />
+              {!friends.length && <p>Add friends first, or create a private Circle for later.</p>}
+              {db.profiles
+                .filter((p) => p.id !== me.id && edit.members.includes(p.id))
+                .map((p) => (
+                  <ProfileRow key={p.id} p={p}>
+                    <Button
+                      tone="soft"
+                      onClick={() =>
+                        set({
+                          ...edit,
+                          admins: edit.admins?.filter((id) => id !== p.id),
+                          members: edit.members.filter((id) => id !== p.id),
+                        })
+                      }
+                    >
+                      Remove
+                    </Button>
+                    <Button
+                      tone="soft"
+                      onClick={() => set({ ...edit, admins: toggle(edit.admins ?? [], p.id) })}
+                    >
+                      {edit.admins?.includes(p.id) ? 'Remove admin' : 'Make admin'}
+                    </Button>
+                  </ProfileRow>
+                ))}
+            </>
+          )}
           <Button
             disabled={!edit.name.trim()}
             onClick={() => {
@@ -535,7 +564,9 @@ export function Circles() {
   )
 }
 export function FreePicker({ close }: { close: () => void }) {
-  const { me, update } = useApp(),
+  const { me, update, mode } = useApp(),
+    [audience, shareWith] = useState(me.privacy.now),
+    [note, write] = useState(''),
     [choice, set] = useState(me.free?.activity ?? 'Coffee'),
     [length, select] = useState('60'),
     [custom, change] = useState(''),
@@ -550,7 +581,14 @@ export function FreePicker({ close }: { close: () => void }) {
         throw Error('Choose a time in the next 24 hours.')
       update(
         (_, p) => {
-          p.free = { activity: choice, until }
+          p.privacy.now = audience
+          p.free = {
+            activity: (choice.split(' · ')[0] + (note.trim() ? ' · ' + note.trim() : '')).slice(0, 140),
+            until,
+            ...(mode === 'cloud' && length !== 'until'
+              ? { minutes: Number(length === 'custom' ? custom : length) }
+              : {}),
+          }
         },
         'Free until ' + displayTime(until, me.zone, false),
       )
@@ -597,7 +635,26 @@ export function FreePicker({ close }: { close: () => void }) {
           />
         </label>
       )}
-      <p>Visible to · {me.privacy.now}</p>
+      <label>
+        Short status
+        <input
+          maxLength={90}
+          value={note}
+          onChange={(e) => write(e.target.value)}
+          placeholder="Near campus until lunch"
+        />
+      </label>
+      <label>
+        Visible to
+        <select value={audience} onChange={(e) => shareWith(e.target.value as typeof audience)}>
+          {['Only me', 'Friends', 'Selected', 'Circles'].map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
+      </label>
+      {(audience === 'Selected' || audience === 'Circles') && (
+        <small>Uses your selection in Settings & privacy.</small>
+      )}
       {problem && <p role="alert">{problem}</p>}
       <div className="ap-actions">
         <Button onClick={start}>{isFree(me) ? 'Update status' : 'I’m Free'}</Button>
@@ -684,8 +741,7 @@ export function DropIns() {
                   onClick={() =>
                     update((data) => {
                       const drop = data.drops.find((x) => x.id === d.id)!
-                      if (joined || canJoin(drop, me.id, Date.now()))
-                        drop.joined = toggle(drop.joined, me.id)
+                      if (joined || canJoin(drop, me.id, Date.now())) drop.joined = toggle(drop.joined, me.id)
                     })
                   }
                 >

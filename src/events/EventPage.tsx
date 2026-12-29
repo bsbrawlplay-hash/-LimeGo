@@ -1,3 +1,4 @@
+import { share } from '../paths'
 import { Control } from '../components/Controls'
 import { useEffect, useState } from 'react'
 import {
@@ -81,10 +82,7 @@ function Details(props: EventPageProps) {
     confirm: (question, button, action) => setCheck({ question, button, action }),
   }
   const unread = unreadCount(e, viewer.id)
-  const shareLink = new URL(
-    '/event/' + encodeURIComponent(e.id) + '?' + (props.mode ?? 'local') + '=1',
-    location.origin,
-  ).href
+  const shareLink = share('/event/' + encodeURIComponent(e.id) + '?' + (props.mode ?? 'local') + '=1')
   const going = e.participants.filter((p) => e.rsvp[p.id] === 'going').length
   useEffect(() => {
     let timer = 0
@@ -206,12 +204,7 @@ function Details(props: EventPageProps) {
           </p>
           <label>
             Plan link
-            <input
-              type="url"
-              readOnly
-              value={shareLink}
-              onFocus={(event) => event.currentTarget.select()}
-            />
+            <input type="url" readOnly value={shareLink} onFocus={(event) => event.currentTarget.select()} />
           </label>
           {copyHelp && <p role="status">Select the link above and copy it manually.</p>}
           <button className="ev-btn" onClick={copy}>

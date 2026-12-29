@@ -1,3 +1,5 @@
+import { cloudReady } from '../app/access'
+import { chooseMode } from '../app/context'
 import { useState } from 'react'
 import { LinkSimpleIcon, PlusIcon } from '@phosphor-icons/react'
 import { Action, Sun, Underline } from '../components/Brand'
@@ -62,14 +64,19 @@ export function GuestSection({ start }: Props) {
             The whole crew.
           </h2>
           <p data-reveal>
-            Name a room, add a few demo friends and pick a time together. Share a copy by link, no account
-            needed.
+            {cloudReady
+              ? 'Create a Quick room in your account. Friends can open the link, pick an avatar and share hours without signing up.'
+              : 'Name a room, add a few demo friends and pick a time together. Share a copy by link, no account needed.'}
           </p>
           <div data-reveal>
-            <Action onClick={start} dark>
+            <Action onClick={cloudReady ? () => chooseMode('cloud', '/app/rooms?cloud=1') : start} dark>
               Create a room
             </Action>
-            <small>Local demo · Copies don’t sync.</small>
+            {cloudReady ? (
+              <button onClick={start}>Try a local example</button>
+            ) : (
+              <small>Local demo · Copies don’t sync.</small>
+            )}
           </div>
         </div>
       </div>
@@ -124,15 +131,15 @@ const questions = [
   ],
   [
     'Can I plan without an account?',
-    'Yes. Open a guest room, name your plan and pick some demo friends. You can edit everyone’s hours and confirm a sample plan on this device. Choose Get started for a local profile and your own saved events.',
+    'Yes. Open a guest room, name your plan and pick some demo friends. You can edit everyone’s hours and confirm a sample plan on this device. A Quick room invitation also lets you join as a guest without an account.',
   ],
   [
     'What can people see about me?',
-    'Your draft stays in this browser. Free Now is a private demo, too. Anyone with a room link can read the names, hours and plan in that copy, so use sample details you’re comfortable sharing.',
+    'Landing page examples stay local. Account calendars and Free Now follow your sharing settings. Quick room guests can see the hours and votes in that room. Keep invitation links private.',
   ],
   [
     'How do I share my availability?',
-    'In a guest room, select your times and choose Copy link. It includes a snapshot of that room. Each person edits a separate copy, so share a fresh link after changes. For a shared grid on this device, choose Quick rooms in the app.',
+    'From your account, open Plans, then Quick rooms. Create a room and share its link or QR code. Guests can mark their own hours. Local example links only share a snapshot.',
   ],
   [
     'What if we’re in different time zones?',

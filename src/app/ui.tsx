@@ -1,3 +1,4 @@
+import { at } from '../paths'
 import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
 import {
   ArrowUpRightIcon,
@@ -39,7 +40,7 @@ export function Route({
   return (
     <a
       {...rest}
-      href={to}
+      href={at(to)}
       className={className}
       onClick={(e) => {
         if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
@@ -102,7 +103,7 @@ export function Modal({
   close: () => void
   wide?: boolean
 }) {
-  const { saving, issue } = useApp()
+  const { saving, issue } = useApp() ?? { saving: false, issue: '' }
   const ref = useRef<HTMLDialogElement>(null!)
   useEffect(() => {
     const node = ref.current
@@ -210,9 +211,7 @@ export function Share({ url, title, detail }: { url: string; title: string; deta
     if (!open) return
     let current = true
     import('qrcode')
-      .then((m) =>
-        m.toDataURL(url, { width: 232, margin: 2, color: { dark: '#153c2e', light: '#fffdf8' } }),
-      )
+      .then((m) => m.toDataURL(url, { width: 232, margin: 2, color: { dark: '#153c2e', light: '#fffdf8' } }))
       .then((img) => {
         if (current) setImage(img)
       })

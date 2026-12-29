@@ -1,3 +1,4 @@
+import { at } from '../paths'
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { Workspace, Profile } from '../data/model'
 import type { Mode } from '../data/local'
@@ -33,8 +34,8 @@ export function useApp() {
   return useContext(Hub)!
 }
 export function go(url: string, replace = false) {
-  if (replace) history.replaceState(null, '', url)
-  else history.pushState(null, '', url)
+  if (replace) history.replaceState(null, '', at(url))
+  else history.pushState(null, '', at(url))
   window.dispatchEvent(new PopStateEvent('popstate'))
   scrollTo({ top: 0, behavior: 'instant' })
 }
@@ -55,12 +56,16 @@ export function useTime(ms = 30000) {
 }
 export function chooseMode(mode: Mode, url = '/app') {
   sessionStorage.setItem('fw.mode', mode)
-  location.assign(url)
+  location.assign(at(url))
 }
 export function intent(kind: 'plan' | 'save' | 'bucket', activityId: string, vibe = false) {
   sessionStorage.setItem('fw.intent', JSON.stringify({ kind, activityId, vibe }))
   chooseMode(
-    sessionStorage.getItem('fw.mode') === 'cloud' ? 'cloud' : 'local',
+    sessionStorage.getItem('fw.mode') === 'demo'
+      ? 'demo'
+      : import.meta.env.VITE_SUPABASE_URL
+        ? 'cloud'
+        : 'local',
     kind === 'plan' ? '/app/plans' : kind === 'save' ? '/app/discover' : '/app/bucket-list',
   )
 }

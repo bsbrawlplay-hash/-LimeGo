@@ -1,3 +1,4 @@
+import { at } from '../paths'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -100,7 +101,7 @@ function Setup({
           This room link is incomplete. You can try a new demo here.
         </p>
       )}
-      <a className="fw-app-link" href="/app/rooms">Prefer your own guests? Open Quick rooms ↗</a>
+      <a className="fw-app-link" href={at('/app/rooms')}>Prefer your own guests? Open Quick rooms ↗</a>
       <div className="fw-room-fields">
         <label>
           Room name
@@ -209,7 +210,7 @@ function Confirmed({ room, match, restart }: { room: Room; match: Match; restart
         <span>{attendees.join(' · ')}</span>
       </div>
       <p className="fw-room-note">Sample plan confirmed. No invitations were sent.</p>
-      <a className="fw-app-link" href="/app/plans" onClick={()=>sessionStorage.setItem('fw.intent',JSON.stringify({kind:'plan',title:room.name}))}>Use this title in a real plan ↗</a>
+      <a className="fw-app-link" href={at('/app/plans')} onClick={()=>sessionStorage.setItem('fw.intent',JSON.stringify({kind:'plan',title:room.name}))}>Use this title in a real plan ↗</a>
       <div className="fw-room-actions">
         <CopyLink room={room} />
         <button type="button" className="fw-forward" onClick={restart}>

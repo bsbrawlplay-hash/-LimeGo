@@ -43,6 +43,8 @@ async function check() {
   }
   const cards = (await db.query('select id from fw.vibe_catalog')).rows.map((r) => r.id).sort()
   assert.deepEqual(cards, activities.map((o) => o.id).sort())
+  const social = async (op, args) =>
+    (await first('select public.fw_social($1,$2) as data', [op, JSON.stringify(args)])).data
   const rounds = async () => (await first('select public.fw_vibe_list() list')).list
   const open = async (people, deck, start = null, end = null) =>
     (await first('select public.fw_vibe_open($1,$2,$3,$4) id', [people, deck, start, end])).id
@@ -313,6 +315,36 @@ async function check() {
   await denied(save('circles', circle, { ...circle, name: 'Rename' }))
   const joined = { ...circle, members: [a, b], invited: [] }
   assert.deepEqual((await save('circles', circle, joined)).buckets, [bucket])
+  const mid = uuid()
+  const channel = { circle: true, target: circle.id }
+  const send = { ...channel, id: mid, body: 'Meet at noon' }
+  await social('send', send)
+  await denied(social('send', send), '23505')
+  await social('edit', { ...send, body: 'Lunch?' })
+  await as(a)
+  assert.equal((await social('history', channel))[0].body, 'Lunch?')
+  await denied(social('remove', send))
+  const alert = (await read()).alerts.find((n) => n.kind === 'Circle message')
+  assert.ok(alert && !alert.opened)
+  await social('read', { id: alert.id })
+  assert.ok((await read()).alerts.find((n) => n.id === alert.id).opened)
+  await social('send', { target: b, id: uuid(), body: 'Bring snacks' })
+  const wheelId = await social('wheel', { people: [a, b], deck: cards.slice(0, 4) })
+  await social('spin', { id: wheelId, turn: 0 })
+  await denied(social('spin', { id: wheelId, turn: 0 }))
+  const wheel = (await read()).wheels[0]
+  assert.ok(wheel.winner >= 0 && wheel.winner < 4 && wheel.turn === 1)
+  await as(c)
+  await denied(social('history', channel))
+  await denied(social('history', { target: a }))
+  assert.deepEqual((await read()).wheels, [])
+  await as(b)
+  assert.equal((await social('history', { target: a }))[0].body, 'Bring snacks')
+  assert.deepEqual((await read()).wheels[0], wheel)
+  await denied(social('spin', { id: wheelId, turn: 1 }))
+  await social('remove', send)
+  assert.deepEqual(await social('history', channel), [])
+  console.log('PASS direct and Circle messages, author controls, notifications, shared wheel and audience')
   await denied(save('buckets', bucket, { ...bucket, title: 'Rename' }))
   await denied(save('buckets', bucket, { ...bucket, items: [] }))
   await denied(save('buckets', bucket, { ...bucket, items: [{ ...item, votes: [a, b] }] }))
@@ -325,7 +357,23 @@ async function check() {
   assert.deepEqual((await read()).circles, [])
   assert.deepEqual((await read()).buckets, [])
   await as(b)
-  assert.deepEqual((await save('circles', joined, { ...joined, members: [a] })).buckets, [])
+  await denied(save('circles', joined, { ...joined, admins: [b] }))
+  await as(a)
+  const managed = { ...joined, admins: [b] }
+  await save('circles', joined, managed)
+  await delta(a, (_, p) => {
+    p.privacy.availability = 'Circles'
+    p.privacy.circleIds = [circle.id]
+    p.free = { minutes: 30, activity: 'Coffee', until: Date.now() + 1000 }
+  })
+  await as(b)
+  const renamed = { ...managed, name: 'Picnics' }
+  await save('circles', managed, renamed)
+  assert.deepEqual((await read()).profiles.find((p) => p.id === a).weekly, founder.weekly)
+  await denied(save('circles', renamed, { ...renamed, admins: [a, b] }))
+  assert.deepEqual((await save('circles', renamed, { ...renamed, members: [a] })).buckets, [])
+  assert.deepEqual((await read()).profiles.find((p) => p.id === a).weekly, [])
+  console.log('PASS delegated Circle controls and calendar revocation')
   await delta(a, (d) => {
     d.buckets = []
     d.circles = []

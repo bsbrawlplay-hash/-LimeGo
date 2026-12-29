@@ -1,3 +1,4 @@
+import { share as shareLink } from '../paths'
 import { Control, BudgetPicker } from '../components/Controls'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -123,7 +124,7 @@ export function Actions({
   const [share, setShare] = useState<'copied' | 'manual' | null>(null)
   const saved = props.saved?.includes(a.id)
   const bucket = props.bucket?.includes(a.id)
-  const link = location.origin + '/app/discover?activity=' + encodeURIComponent(a.id)
+  const link = shareLink('/app/discover?activity=') + encodeURIComponent(a.id)
   async function send() {
     const text = a.description + ' ' + duration(a.minutes) + ' · Est. ' + estimate(a) + ' per person'
     if (navigator.share)
@@ -304,8 +305,7 @@ export function Filters({
   function bind(key: keyof Settings) {
     return {
       value: s[key],
-      set: (v: string) =>
-        set({ ...s, [key]: v, ...(key === 'group' && v === '10+' ? { count: '10' } : {}) }),
+      set: (v: string) => set({ ...s, [key]: v, ...(key === 'group' && v === '10+' ? { count: '10' } : {}) }),
     }
   }
   return (
@@ -369,11 +369,7 @@ export function Filters({
       <Select label="Energy" choices={[['', 'Any energy'], 'Low', 'Medium', 'High']} {...bind('energy')} />
       {extended && (
         <>
-          <Select
-            label="Category"
-            choices={[['', 'All categories'], ...categories]}
-            {...bind('category')}
-          />
+          <Select label="Category" choices={[['', 'All categories'], ...categories]} {...bind('category')} />
           {!lockedTime && (
             <Select label="Time of day" choices={[['', 'Any time'], ...times]} {...bind('time')} />
           )}

@@ -1,3 +1,4 @@
+import { at } from '../paths'
 import { Control } from '../components/Controls'
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { CaretLeftIcon, CaretRightIcon, CheckIcon } from '@phosphor-icons/react'
@@ -19,9 +20,7 @@ import { Button, Empty, Heading, Panel, People } from '../app/ui'
 const clock = (slot: number) =>
   String(Math.floor(slot / 4)).padStart(2, '0') + ':' + String((slot % 4) * 15).padStart(2, '0')
 const hour = (n: number) =>
-  String(Math.floor(n / 4) % 12 || 12) +
-  (n % 4 ? ':' + String((n % 4) * 15) : '') +
-  (n < 48 ? ' AM' : ' PM')
+  String(Math.floor(n / 4) % 12 || 12) + (n % 4 ? ':' + String((n % 4) * 15) : '') + (n < 48 ? ' AM' : ' PM')
 function wall(day: string, slot: number, zone: string) {
   try {
     return parseTime(day + 'T' + clock(slot), zone)
@@ -30,7 +29,7 @@ function wall(day: string, slot: number, zone: string) {
   }
 }
 export function CalendarPage() {
-  const { db, me, friends, update, plan } = useApp()
+  const { db, me, update, plan } = useApp()
   const today = local(Date.now(), me.zone).day
   const [first, setFirst] = useState(today)
   const [days, span] = useState(7)
@@ -43,15 +42,16 @@ export function CalendarPage() {
     const circle = db.circles.find(
       (c) => c.id === new URLSearchParams(location.search).get('circle') && c.members.includes(me.id),
     )
-    return friends
+    return db.profiles
+      .filter((p) => p.id !== me.id)
       .filter((p) => circle?.members.includes(p.id) && visible(db, p, me.id, 'availability'))
       .map((p) => p.id)
   })
   const [required, requirePeople] = useState<string[]>([])
   const [min, setMin] = useState(selected.length + 1)
   const allowed = useMemo(
-    () => friends.filter((p) => visible(db, p, me.id, 'availability')),
-    [friends, db, me.id],
+    () => db.profiles.filter((p) => p.id !== me.id && visible(db, p, me.id, 'availability')),
+    [db, me.id],
   )
   const team = useMemo(() => allowed.filter((p) => selected.includes(p.id)), [allowed, selected])
   const changeTeam = (ids: string[]) => {
@@ -317,8 +317,7 @@ export function CalendarPage() {
             ])}
           </div>
           <small>
-            Check = your hours · Number = people free · Dark green = everyone. Arrow keys move, Space
-            toggles.
+            Check = your hours · Number = people free · Dark green = everyone. Arrow keys move, Space toggles.
           </small>
         </Panel>
         <div className="ap-stack">
@@ -388,8 +387,7 @@ export function CalendarPage() {
               <div className="ap-option" key={m.start}>
                 <b title={displayTime(m.start, me.zone)}>{windowLabel(m, me.zone)}</b>
                 <small>
-                  {m.ids.length} of {team.length + 1} available · {Math.round((m.end - m.start) / 60000)}{' '}
-                  min
+                  {m.ids.length} of {team.length + 1} available · {Math.round((m.end - m.start) / 60000)} min
                 </small>
                 <Button
                   tone={i === 0 ? 'ink' : 'white'}
@@ -404,7 +402,7 @@ export function CalendarPage() {
                     tone="white"
                     onClick={() => {
                       sessionStorage.setItem('fw.window', JSON.stringify({ ...m, user: me.id }))
-                      location.assign('/app/vibe-match?window=1')
+                      location.assign(at('/app/vibe-match?window=1'))
                     }}
                   >
                     Match activities

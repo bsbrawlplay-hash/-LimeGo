@@ -99,15 +99,31 @@ function Hero({ open }: { open: (value: Overlay) => void }) {
           <a href="#how-it-works">How it works</a>
           <a href="#features">Features</a>
           <a href="#faq">FAQ</a>
+          {cloudReady && (
+            <button className="mobile-sign" onClick={() => chooseMode('demo')}>
+              Try Demo
+            </button>
+          )}
           <button className="mobile-sign" onClick={() => handle('sign-in')}>
             Sign in
           </button>
         </nav>
         <div className="header-actions">
+          {cloudReady && (
+            <button type="button" className="sign-btn" onClick={() => chooseMode('demo')}>
+              Try Demo
+            </button>
+          )}
           <button type="button" className="sign-btn" onClick={() => handle('sign-in')}>
             Sign in
           </button>
-          <Action up dark onClick={() => location.assign('/app')}>
+          <Action
+            up
+            dark
+            onClick={() =>
+              chooseMode(cloudReady ? 'cloud' : 'local', cloudReady ? '/app?cloud=1&signup=1' : '/app')
+            }
+          >
             Get started
           </Action>
           <button
@@ -227,8 +243,8 @@ function FindTime() {
             </span>
           </h2>
           <p data-reveal>
-            Mark when you’re free. The greener the square, the more friends can join. We’ll find the best
-            time you share.
+            Mark when you’re free. The greener the square, the more friends can join. We’ll find the best time
+            you share.
           </p>
           <span className="demo-hint" data-reveal>
             <ClockIcon weight="bold" size={19} />

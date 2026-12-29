@@ -1,9 +1,10 @@
+import { at, routePath } from '../paths'
 import { useRef, type MouseEvent, type ReactNode } from 'react'
 export function Brand({ dark = false }: { dark?: boolean }) {
   return (
     <a
       className={'wordmark limego' + (dark ? ' on-dark' : '')}
-      href={location.pathname === '/' ? '#home' : '/'}
+      href={routePath() === '/' ? '#home' : at('/')}
       aria-label="LimeGo home"
     >
       <svg className="brand-clock" aria-hidden="true" viewBox="0 0 64 64">

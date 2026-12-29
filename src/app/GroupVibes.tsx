@@ -1,3 +1,4 @@
+import { share } from '../paths'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { VibeMatch, type DiscoveryProps } from '../discovery'
 import { recommend } from '../discovery/engine'
@@ -39,7 +40,7 @@ export default function GroupVibes({ props, match }: { props: DiscoveryProps; ma
       clearInterval(timer)
       document.removeEventListener('visibilitychange', poll)
     }
-  }, [refresh])
+  }, [refresh, db.revision])
   const active = rounds?.find((r) => r.id === id)
   const members =
     active?.members.map(
@@ -121,7 +122,7 @@ export default function GroupVibes({ props, match }: { props: DiscoveryProps; ma
                 <>
                   <Share
                     title="Share this round"
-                    url={location.origin + '/app/vibe-match?cloud=1&round=' + active.id}
+                    url={share('/app/vibe-match?cloud=1&round=') + active.id}
                     detail="Only the selected accounts can vote with this link."
                   />
                   <button className="ap-text" onClick={() => ask(true)}>
@@ -175,8 +176,8 @@ export default function GroupVibes({ props, match }: { props: DiscoveryProps; ma
           )
         )}
         <small>
-          Only group totals are shown after everyone submits. In small groups, people may be able to infer
-          one another’s choices.
+          Only group totals are shown after everyone submits. In small groups, people may be able to infer one
+          another’s choices.
         </small>
       </Panel>
       {active &&

@@ -1,11 +1,12 @@
 import type { Person, PlanEvent } from '../events/domain.ts'
 import type { Schedule } from '../time/overlap.ts'
 import { preset } from '../time/overlap.ts'
-export type Visibility = 'Only me' | 'Friends' | 'Selected'
+export type Visibility = 'Only me' | 'Friends' | 'Selected' | 'Circles'
 export type Privacy = {
   availability: Visibility
   now: Visibility
   selected: string[]
+  circleIds?: string[]
   requests: boolean
   circles: boolean
   secret: boolean
@@ -18,12 +19,13 @@ export type Privacy = {
 }
 export type Profile = Person &
   Schedule & {
+    bio?: string
     username: string
     preferences: string[]
     budget: number
     privacy: Privacy
     blocked: string[]
-    free?: { activity: string; until: number }
+    free?: { activity: string; until: number; minutes?: number }
     saved: string[]
     rejected: string[]
     notes: Record<string, string>
@@ -32,6 +34,7 @@ export type Profile = Person &
   }
 export type FriendLink = { from: string; to: string; accepted: boolean }
 export type Circle = {
+  admins?: string[]
   id: string
   name: string
   owner: string
@@ -90,7 +93,20 @@ export type QuickRoom = {
   closed: boolean
   eventId?: string
 }
+export type Wheel = {
+  created: string
+  id: string
+  host: string
+  people: string[]
+  deck: string[]
+  turn: number
+  winner: number | null
+  starts: number | null
+}
 export type Workspace = {
+  revision?: number
+  alerts?: { id: string; kind: string; path: string; opened: boolean; at: string }[]
+  wheels?: Wheel[]
   version: 2
   profiles: Profile[]
   links: FriendLink[]
@@ -201,6 +217,15 @@ export function visible(db: Workspace, p: Profile, viewer: string, key: 'availab
   const rule = p.privacy[key]
   return (
     viewer === p.id ||
+    (rule === 'Circles' &&
+      !p.blocked.includes(viewer) &&
+      !db.profiles.find((q) => q.id === viewer)?.blocked.includes(p.id) &&
+      db.circles.some(
+        (c) =>
+          c.members.includes(viewer) &&
+          c.members.includes(p.id) &&
+          (p.privacy.circleIds === undefined || p.privacy.circleIds.includes(c.id)),
+      )) ||
     (connected(db, p.id, viewer) &&
       (rule === 'Friends' || (rule === 'Selected' && p.privacy.selected.includes(viewer))))
   )
@@ -261,8 +286,7 @@ export function canSeeBucket(db: Workspace, b: Bucket, user: string) {
   if (b.owner === user) return true
   if (
     db.profiles.some(
-      (p) =>
-        (p.id === b.owner && p.blocked.includes(user)) || (p.id === user && p.blocked.includes(b.owner)),
+      (p) => (p.id === b.owner && p.blocked.includes(user)) || (p.id === user && p.blocked.includes(b.owner)),
     )
   )
     return false

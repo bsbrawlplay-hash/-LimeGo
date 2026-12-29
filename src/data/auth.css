@@ -29,7 +29,7 @@
   font-size: 15px;
   font-weight: 750;
 }
-.fw-auth form input[type='email'] {
+.fw-auth form input {
   min-width: 0;
   width: 100%;
   border: 1px solid #28423152;
@@ -82,4 +82,69 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   padding: 6px 0;
+}
+.fw-auth header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fw-auth header img {
+  object-fit: contain;
+  transform: rotate(-6deg);
+}
+.fw-auth .fw-password {
+  position: relative;
+  display: block;
+}
+.fw-auth .fw-password input {
+  padding-right: 48px;
+}
+.fw-password button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 46px;
+  display: grid;
+  place-items: center;
+}
+.fw-auth .fw-forgot {
+  justify-self: end;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.fw-auth .fw-auth-links {
+  align-items: center;
+  gap: 8px;
+}
+.fw-auth-links button,
+.fw-auth-links a {
+  font-size: 13px;
+}
+.fw-auth-link:focus-visible,
+.fw-auth button:focus-visible {
+  outline: 3px solid #339250;
+}
+.fw-auth form {
+  min-width: 0;
+}
+.ap-onboard-wrap:has(.fw-auth) {
+  align-items: safe center;
+  padding-block: 28px;
+}
+.ap-onboard-wrap:has(.fw-auth) > .ap-panel {
+  width: min(100%, 510px);
+  margin: auto;
+}
+@media (max-width: 540px) {
+  .sign-in > div:has(.fw-auth) {
+    padding: 42px 19px 24px;
+  }
+  .fw-auth header img {
+    width: 62px;
+    height: 60px;
+  }
+  .fw-auth {
+    gap: 12px;
+  }
 }

@@ -1,17 +1,19 @@
+import { share, at, routePath } from '../paths'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Adapter } from './local'
 import type { Workspace } from './model'
 import { changesFor } from './patch'
 
+export const profileHints = { name: '', username: '' }
 let instance: SupabaseClient | undefined
 let signingOut = false
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
 const redirectKey = 'fw.auth.destination'
 const pendingKey = 'fw.auth.pending'
 let confirmation: Promise<void> | undefined
-const redirectTo = () => location.origin + '/app?cloud=1'
+const redirectTo = () => share('/app?cloud=1')
 
-function client() {
+export function client() {
   if (instance) return instance
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -27,13 +29,18 @@ function client() {
 // Keep the invitation out of provider redirects. PKCE and this one-time return
 // path both require completing sign-in in the browser that requested it.
 function allowedDestination(path: string) {
-  return /^\/(room|event)\/[^/]+$/.test(path) || path === '/app/friends' || path === '/app/vibe-match'
+  return (
+    /^\/(room|event)\/[^/]+$/.test(path) ||
+    path === '/app/rooms' ||
+    path === '/app/friends' ||
+    path === '/app/vibe-match'
+  )
 }
 function rememberDestination() {
   const url = new URL(location.href)
   localStorage.removeItem(redirectKey)
-  if (!allowedDestination(url.pathname)) return
-  const target = new URL(url.pathname, url.origin)
+  if (!allowedDestination(routePath(url))) return
+  const target = new URL(at(routePath(url)), url.origin)
   target.searchParams.set('cloud', '1')
   for (const key of ['invite', 'user', 'tab', 'round']) {
     const value = url.searchParams.get(key)
@@ -42,14 +49,14 @@ function rememberDestination() {
   localStorage.setItem(redirectKey, JSON.stringify({ url: target.href, until: Date.now() + 3600_000 }))
 }
 function resume() {
-  if (location.pathname !== '/app' || new URLSearchParams(location.search).get('cloud') !== '1') return
+  if (routePath() !== '/app' || new URLSearchParams(location.search).get('cloud') !== '1') return
   const raw = localStorage.getItem(redirectKey)
   if (!raw) return
   localStorage.removeItem(redirectKey)
   try {
     const data = JSON.parse(raw)
     const url = new URL(data.url)
-    if (url.origin === location.origin && data.until > Date.now() && allowedDestination(url.pathname)) {
+    if (url.origin === location.origin && data.until > Date.now() && allowedDestination(routePath(url))) {
       location.replace(url.href)
     }
   } catch {
@@ -57,6 +64,41 @@ function resume() {
   }
 }
 
+export async function passwordAction(action: 'signup' | 'login' | 'forgot' | 'reset', fields: FormData) {
+  const auth = client().auth
+  const email = String(fields.get('email') ?? '').trim()
+  const password = String(fields.get('password') ?? '')
+  if (action === 'forgot' || action === 'signup') rememberDestination()
+  const response =
+    action === 'forgot'
+      ? await auth.resetPasswordForEmail(email, { redirectTo: redirectTo() + '&reset=1' })
+      : action === 'reset'
+        ? await auth.updateUser({ password })
+        : action === 'login'
+          ? await auth.signInWithPassword({ email, password })
+          : await auth.signUp({
+              email,
+              password,
+              options: {
+                emailRedirectTo: redirectTo(),
+                data: {
+                  display_name: String(fields.get('display')).trim(),
+                  username: String(fields.get('username')).toLowerCase(),
+                },
+              },
+            })
+  if (response.error) throw Error(response.error.message)
+  if (action === 'forgot' || (action === 'signup' && !('session' in response.data && response.data.session)))
+    return false
+  localStorage.removeItem(redirectKey)
+  sessionStorage.setItem('fw.mode', 'cloud')
+  const url = new URL(location.href)
+  url.searchParams.delete('signup')
+  url.searchParams.delete('reset')
+  url.searchParams.delete('code')
+  location.replace(routePath() === '/' ? at('/app?cloud=1') : url.href)
+  return true
+}
 export async function hasSession() {
   const db = client()
   const { data } = await db.auth.getSession()
@@ -89,11 +131,11 @@ async function confirmEmail(db: SupabaseClient, token: string) {
   }
 }
 
-export async function requestGoogle() {
+export async function requestOAuth(provider: 'google' | 'github') {
   localStorage.removeItem(pendingKey)
   rememberDestination()
   const { error } = await client().auth.signInWithOAuth({
-    provider: 'google',
+    provider,
     options: { redirectTo: redirectTo() },
   })
   if (error) throw Error(error.message)
@@ -123,6 +165,12 @@ function fault(error: Failure) {
   return Error('Could not sync your account. Check the connection and try again.')
 }
 
+export async function social<T = void>(op: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await client().rpc('fw_social', { op, args })
+  if (error) throw fault(error)
+  return data as T
+}
+
 export async function groupRpc<T>(
   method: 'list' | 'open' | 'cast' | 'close',
   args: Record<string, unknown> = {},
@@ -145,16 +193,21 @@ export async function connect(): Promise<{ adapter: Adapter; id: string }> {
     confirmation ??= confirmEmail(client(), token)
   }
   const db = client()
+  await db.auth.getSession()
   if (confirmation) await confirmation
   const { data, error } = await db.auth.getUser()
   if (error && (error.status === 0 || Number(error.status) >= 500))
     throw Error('Could not reach the account server. Check the connection and try again.')
   if (error || !data.user) throw Error('Sign in to continue.')
+  if (new URLSearchParams(location.search).has('reset')) throw Error('Sign in to continue.')
   const id = data.user.id
+  const { display_name, username } = data.user.user_metadata ?? {}
+  profileHints.name = typeof display_name === 'string' ? display_name.slice(0, 35) : ''
+  profileHints.username = typeof username === 'string' ? username.slice(0, 22) : ''
   sessionStorage.setItem('fw.mode', 'cloud')
   resume()
 
-  const requestedRoom = location.pathname.match(/^\/room\/([^/]+)$/)?.[1]
+  const requestedRoom = routePath().match(/^\/room\/([^/]+)$/)?.[1]
   const invite = new URLSearchParams(location.search).get('invite')
   const args =
     requestedRoom && uuid.test(requestedRoom) && invite ? { room: requestedRoom, ticket: invite } : {}

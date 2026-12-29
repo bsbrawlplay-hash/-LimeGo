@@ -5,14 +5,16 @@ Cloud builds use Supabase Auth and PKCE. A fresh browser defaults to accounts. *
 ## Owner setup
 
 1. Keep the private `fw` schema outside the Data API. Use the [versioned migrations](supabase/migrations) in order for a new project only. The hosted LimeGo project has these already. Check the [deployment status](PROJECT_STATUS.md) before making changes.
-2. Set the Auth Site URL to `https://bsbrawlplay-hash.github.io/-LimeGo/`. Allow these [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) for PKCE sign-in, verification and recovery. Complete links in the requesting browser.
+2. The hosted Auth Site URL is set to `https://bsbrawlplay-hash.github.io/-LimeGo/`. The hosted allowlist includes these [redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) for PKCE sign-in, verification and recovery. Complete links in the requesting browser.
 
    - `https://bsbrawlplay-hash.github.io/-LimeGo/?p=app&cloud=1`
    - `https://bsbrawlplay-hash.github.io/-LimeGo/?p=app&cloud=1&reset=1`
    - `http://127.0.0.1:5173/app?cloud=1`
    - `http://127.0.0.1:5173/app?cloud=1&reset=1`
+   - `http://localhost:5173/app?cloud=1`
+   - `http://localhost:5173/app?cloud=1&reset=1`
 
-3. Keep confirmation enabled. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender, SMTP host, port, username and password in Supabase Auth. The built-in mailer is restricted to project team addresses and two messages per hour. Use standard confirmation URLs that honor the requested redirect. Test signup, login and recovery with an external inbox. Check rate limits and enable appropriate bot protection before promoting signup.
+3. Keep confirmation enabled. In [Auth → SMTP Settings](https://supabase.com/dashboard/project/polmycjqrqcthbowxiky/auth/smtp), configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) with a verified sender, SMTP host, port, username and password in Supabase Auth. The built-in mailer is restricted to project team addresses and two messages per hour. Use standard confirmation URLs that honor the requested redirect. Test signup, login and recovery with an external inbox. Check rate limits and enable appropriate bot protection before promoting signup.
 4. Optional Google and GitHub login require separate provider applications. Register `https://polmycjqrqcthbowxiky.supabase.co/auth/v1/callback` with each provider. Enter each client ID and secret only in the corresponding Supabase Auth provider settings. The browser checks enabled providers before showing buttons.
 5. Local builds read only the project URL and publishable key from ignored `.env.local` using [.env.example](.env.example). Run `npm run dev -- --host 127.0.0.1 --port 5173 --strictPort`. Empty values keep the project local. GitHub Pages builds use the corresponding repository variables. Never put server credentials in frontend configuration.
 6. Pages uses query paths under the repository directory to keep links reloadable. Keep this GitHub Pages origin limited to trusted projects because browser storage is shared across paths. A dedicated origin is preferable before handling sensitive records.

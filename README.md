@@ -6,6 +6,8 @@
 </p>
 
 <p align="center">
+  <a href="https://bsbrawlplay-hash.github.io/-LimeGo/"><strong>Live Demo</strong></a> &nbsp; · &nbsp;
+  <a href="https://bsbrawlplay-hash.github.io/-LimeGo/?p=app&demo=1">Try the sample crew</a><br><br>
   <a href="https://github.com/bsbrawlplay-hash/-LimeGo/releases/download/v0.1.0/LimeGo-Trailer-1080p.mp4"><img src="docs/assets/branding/watch-btn.png" width="158" alt="Watch trailer"></a>
   <a href="#features"><img src="docs/assets/branding/explore-btn.png" width="169" alt="Explore features"></a>
   <a href="#getting-started"><img src="docs/assets/branding/start-btn.png" width="162" alt="Getting started"></a>
@@ -33,7 +35,9 @@ Friday works for two people. Saturday works for everyone, but the picnic idea is
 | **Where should we go?** | Choose an idea and add a meeting place to the invitation. Everyone can find it again in the event. |
 | **How do we make it happen?** | Assign the blanket, collect RSVPs and divide the grocery bill. After the outing, collect a passport stamp. |
 
-**Public preview · v0.1.0** runs locally without an account. Sample profiles share one browser. [Start with fictional friends](#getting-started) or read about [optional account mode](BACKEND.md).
+**[Live Demo](https://bsbrawlplay-hash.github.io/-LimeGo/)** runs on GitHub Pages with Supabase. Select **Try Demo** for fictional friends. Confirmed accounts can plan across devices. Public registration and recovery emails still require [sender setup](BACKEND.md).
+
+**Invite friends** from Friends by sharing your profile or searching for a username. To include someone without an account, open **Plans → Quick rooms → New room**, then share the invitation link or QR code privately. Guests choose **Join room as guest**, add a name and mark their hours. The host can create an event from Best times. Only invited accounts can enter the private event.
 
 ![Decorative summer wave](docs/assets/dividers/swell.svg)
 
@@ -93,7 +97,8 @@ Open the address printed by Vite. Append `/app?demo=1` for Jamie and the sample 
 | --- | --- |
 | Guest “Find a time” | The link fragment contains a snapshot of names and hours. Anyone who gets the link can read it. Subsequent edits stay with each copy. |
 | Sample crew and local profiles | Separate localStorage records. Tabs on the same origin can see changes. Anyone using that browser can switch profiles. Local room links and QR codes do not sync devices. |
-| Optional Supabase | Email link or Google sign-in, PostgreSQL migrations and per-account refresh. Shared voting uses polling. Hosted sign-in, permissions and cross-device behavior still need verification. |
+| Cloud accounts | Supabase email and password sign-in, private PostgreSQL records and account-scoped Realtime updates. See [verified features and limits](PROJECT_STATUS.md). |
+| Cloud Quick rooms | Account hosts share an expiring invitation. Guests can use a scoped room session without registering. Host updates use Realtime and guest pages check every ten seconds while visible. |
 
 For optional services, copy [.env.example](.env.example) to `.env.local` and follow [account setup](BACKEND.md) or [forecast setup](WEATHER.md). Offline daylight estimates work without a weather service.
 

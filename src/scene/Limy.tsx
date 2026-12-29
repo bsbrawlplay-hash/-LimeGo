@@ -2,7 +2,8 @@ import { useRef, memo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { Face, type Movement } from './Face'
-import { Floatie, Oval, peel, Shade, Sneaker, Tube } from './toy'
+import { Floatie, Oval, peel, Shade, Tube } from './toy'
+import { Sneaker } from './Sneaker'
 
 function Victory() {
   return (

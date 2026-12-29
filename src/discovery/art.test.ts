@@ -8,6 +8,18 @@ import { toyId, toyUrl } from './toys.ts'
 test('Every activity has an available sticker, independent of its display name', () => {
   const expected: Record<string, string> = {
     'kart-racing-cup': 'go-kart',
+    'living-room-fort': 'fort',
+    'kite-day': 'kite',
+    'jump-rope-jam': 'jump-rope',
+    'volunteer-morning': 'volunteer',
+    'seaside-yoga': 'yoga',
+    'hammock-hour': 'hammock',
+    'sunrise-breakfast': 'breakfast',
+    'cookie-swap': 'cookies',
+    'homemade-escape-room': 'escape-room',
+    'home-quiz-league': 'quiz',
+    'screen-free-reset': 'chat',
+    'powerpoint-party': 'slides',
     'art-swap': 'painting',
     'thrift-store-challenge': 'shopping',
     'coffee-shop-adventure': 'coffee',

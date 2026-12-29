@@ -8,11 +8,7 @@ const gradient = softSpot()
 type Mesh = ThreeElements['mesh']
 
 export const peel = new T.MeshStandardMaterial({ color: '#97d709', roughness: 0.39, side: T.DoubleSide })
-const shoe = new T.MeshStandardMaterial({ color: '#f4f3e9', roughness: 0.4 })
-const white = new T.MeshStandardMaterial({ color: '#fffdfb', roughness: 0.46 })
-const cream = new T.MeshStandardMaterial({ color: '#ffecd0', roughness: 0.57 })
 const tangerine = new T.MeshStandardMaterial({ color: '#ff601b', roughness: 0.35 })
-const kiwi = new T.MeshStandardMaterial({ color: '#57b839', roughness: 0.47 })
 
 export function Oval(props: Mesh) {
   return <mesh geometry={sphere} castShadow receiveShadow {...props} />
@@ -33,101 +29,6 @@ export function Shade({
       <planeGeometry />
       <meshBasicMaterial map={gradient} color={color} transparent opacity={opacity} depthWrite={false} />
     </mesh>
-  )
-}
-
-const sign = (val: number, exp: number) => Math.sign(val) * Math.pow(Math.abs(val), exp)
-// Soft superellipsoids shaped into a chunky sneaker with a rolled toe and padded heel.
-function trainer(layer: number) {
-  return surface(new T.SphereGeometry(1, 64, 40), (p) => {
-    const z = sign(p.z, 0.75)
-    const toe = Math.max(0, z)
-    const heel = Math.max(0, -z)
-    p.x = sign(p.x, 0.77) * (0.443 + 0.04 * z + (layer ? 0.026 : 0))
-    p.y = layer
-      ? sign(p.y, 0.48) * 0.127 - 0.25 + toe ** 4 * 0.098
-      : sign(p.y, 0.8) * (0.366 + 0.181 * heel - 0.11 * toe) + 0.035 + 0.07 * heel
-    p.z = z * (layer ? 0.781 : 0.755) + 0.174
-  })
-}
-
-const upperGeo = trainer(0)
-const soleGeo = trainer(1)
-const tread = new T.MeshStandardMaterial({ color: '#efd3a6', roughness: 0.57 })
-export function Sneaker() {
-  return (
-    <>
-      <mesh castShadow receiveShadow geometry={upperGeo} material={shoe} />
-      <mesh castShadow receiveShadow geometry={soleGeo} material={white} />
-      <mesh
-        castShadow
-        receiveShadow
-        geometry={soleGeo}
-        material={cream}
-        scale={[0.993, 0.58, 0.991]}
-        position={[0, -0.137, 0]}
-      />
-      <group position={[0, -0.219, 0.17]}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <Oval
-            key={i}
-            castShadow={false}
-            scale={[0.31 * Math.sqrt(1 - ((i - 4) / 5.1) ** 2), 0.037, 0.064]}
-            material={tread}
-            position={[0, -0.166 + Math.max(0, i - 5) ** 2 * 0.006, (i - 4) * 0.144]}
-          />
-        ))}
-      </group>
-      <Oval position={[0, 0.31, -0.195]} scale={[0.388, 0.156, 0.375]} material={white} />
-      <Oval position={[0, 0.396, -0.195]} scale={[0.316, 0.091, 0.295]} material={kiwi} />
-      <Oval position={[0, 0.405, -0.195]} scale={[0.257, 0.1, 0.24]} material={cream} />
-      <Oval
-        position={[0, 0.301, 0.138]}
-        scale={[0.32, 0.175, 0.308]}
-        rotation={[0.47, 0, 0]}
-        material={shoe}
-      />
-      {Array.from({ length: 3 }, (_, i) => (
-        <Tube
-          key={i}
-          material={white}
-          r={[0.038, 0.046, 0.038]}
-          pts={[
-            [-0.229, 0.367 - 0.051 * i, 0.2 + i * 0.133],
-            [0, 0.458 - 0.06 * i, 0.215 + i * 0.133],
-            [0.229, 0.367 - 0.051 * i, 0.18 + i * 0.133],
-          ]}
-        />
-      ))}
-      {[-1, 1].map((s) => (
-        <group key={s} scale={[s, 1, 1]}>
-          <Tube
-            material={kiwi}
-            pts={[
-              [0.33, 0.197, -0.281],
-              [0.419, 0.035, -0.06],
-              [0.438, -0.09, 0.046],
-            ]}
-            r={[0.05, 0.052, 0.048]}
-          />
-          <Tube
-            material={kiwi}
-            pts={[
-              [0.383, 0.18, -0.112],
-              [0.449, 0.03, 0.104],
-              [0.456, -0.09, 0.214],
-            ]}
-            r={[0.05, 0.052, 0.048]}
-          />
-        </group>
-      ))}
-      <Oval
-        material={tangerine}
-        position={[0, 0.478, 0.111]}
-        rotation={[0.4, 0, 0]}
-        scale={[0.115, 0.029, 0.074]}
-      />
-    </>
   )
 }
 

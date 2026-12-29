@@ -23,7 +23,13 @@ try {
     }
   })
   const parts = ['Star', 'Drink', 'Suitcase']
-  for (const name of process.argv.includes('--props') ? parts : ['limy', 'travel', ...parts]) {
+  const poses = ['limy', 'travel']
+  const selected = process.argv.includes('--props')
+    ? parts
+    : process.argv.includes('--mascot')
+      ? poses
+      : [...poses, ...parts]
+  for (const name of selected) {
     const full = name === 'limy' || name === 'travel'
     await page.goto('about:blank')
     await page.setViewportSize(full ? { width: 1080, height: 972 } : { width: 360, height: 360 })

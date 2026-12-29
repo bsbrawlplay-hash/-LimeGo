@@ -16,24 +16,46 @@ def clay_checkmate():
             else:
                 ball((0,0,1.297),(.429,.429,.424),c)
 
-@toy('fort',az=19,el=16)
+@toy('fort',az=16,el=12)
 def clay_pillowfort():
-    with pose(O,(1,-6,-3)):
-        # Cushioned seat and short plump armrests.
-        box((0,0,-.619),(2.406,1.277,.489),teal,.237)
-        box((0,-.128,-.403),(2.218,1.188,.371),mint,.184)
-        box((0,.411,-.011),(2.36,.477,1.19),aqua,.225)
-        for side in (-1,1):
-            box((side*1.057,-.041,-.253),(.49,1.321,.904),aqua,.236)
-            # Round panels meet at a high, softly sagging ridge.
-            with pose((side*.505,.057,.563),(0,side*41,0)):
-                box(O,(.233,1.374,1.673),orchid,.115)
-                box((side*.008,0,.677),(.238,1.384,.146),'cbb8ff',.069)
-                for z,y in [(.372,-.293),(.031,.296),(-.42,-.271)]:
-                    ball((side*.113,y,z),(.021,.122,.119),'ddcbff')
-        box((.028,.057,1.127),(.274,1.367,.274),orchid,.13)
-        box((-.151,-.404,.083),(.79,.35,.656),lemon,.172,(-12,-14,-9))
-        disk((-.096,-.575,.114),.072,gold,X,.042)
+    # A single flexible throw runs from armrest to armrest, draped across
+    # the ridge. Its rounded hem follows exactly the same folds as the roof.
+    box((0,.04,-.538),(2.65,1.42,.58),teal,.282)
+    box((0,-.185,-.374),(2.391,1.285,.43),mint,.213)
+    with pose((0,.591,0),X):
+        poly([(-1.445,-.17),(1.445,-.17),(1.445,.13),(.02,1.509),(-.035,1.509),(-1.445,.13)],0,.082,'c3b0fb',.034)
+    box((0,.446,-.045),(2.041,.412,.912),aqua,.201)
+    for s in (-1,1):
+        box((s*1.154,-.04,-.249),(.45,1.471,.866),aqua,.224)
+    def cloth(u,v):
+        radius=sqrt(u*u+.008)
+        ripple=.031*sin(v*5*pi+.6*u)*abs(u)
+        x=1.467*u+ripple*u
+        y=-.812+1.593*v+.049*cos(4*pi*u)*(1-v)**3
+        z=1.52-1.474*radius+.113*u*u+.05*cos(v*2*pi)+ripple
+        return (x,y,z)
+    cols=65
+    rows=36
+    vertices=[cloth(2*i/(cols-1)-1,j/(rows-1)) for j in range(rows) for i in range(cols)]
+    faces=[(k,k+1,k+cols+1,k+cols) for k in range(cols*(rows-1)) if (k+1)%cols]
+    throw=custom(vertices,faces,'9a7aef')
+    thick=throw.modifiers.new('Quilted velvet','SOLIDIFY')
+    thick.thickness=.145;thick.offset=0
+    bevel=throw.modifiers.new('Soft corners','BEVEL')
+    bevel.width=.062;bevel.segments=5;bevel.limit_method='ANGLE'
+    for s in (-1,1):
+        line([cloth(s,j/48) for j in range(49)],.089,'baa2ff')
+        ball(cloth(s,0),.105,'d2baff')
+    line([cloth(i/48-1,0) for i in range(97)],.105,'d2baff')
+    # A strand of big glowing baubles and comfortable reading cushions.
+    bend([(-.845,-.89,.736),(0,-.901,.534),(.845,-.89,.736)],.019,'674991')
+    for side in (-1,1):ball((side*.845,-.89,.736),.025,'674991')
+    for j in range(-2,3):
+        x=.322*j
+        ball((x,-.91,.506+.279*x*x),.069 if j else .085,lemon if j%2 else ivory)
+    for x,tilt,c in [(-.443,-15,lemon),(.34,14,peach)]:
+        box((x,-.363,.117),(.737,.371,.623),c,.182,(-14,tilt,-4))
+        ball((x,-.535,.129),(.056,.036,.056),sun if x<0 else pop)
 
 @toy('balloon',az=10,el=12)
 def clay_balloons():

@@ -1,11 +1,4 @@
-import {
-  canSeeBucket,
-  visible,
-  type Bucket,
-  type Profile,
-  type Wish,
-  type Workspace,
-} from '../data/model.ts'
+import { canSeeBucket, visible, type Bucket, type Profile, type Wish, type Workspace } from '../data/model.ts'
 import { canAccess, type PlanEvent } from '../events/domain.ts'
 import { activities, type Activity } from '../discovery/catalog.ts'
 import { eligible } from '../discovery/engine.ts'
@@ -175,5 +168,5 @@ export function achievements(db: Workspace, me: Profile) {
       earned: done.some((e) => activityOf(e)?.category === 'Travel'),
     },
     { title: 'Five Adventures', goal: 'Complete five plans', accessory: 'Crown', earned: done.length >= 5 },
-  ]
+  ].map((badge) => (db.rewards ? { ...badge, earned: db.rewards.includes(badge.title) } : badge))
 }

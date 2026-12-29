@@ -47,6 +47,8 @@ Friday works for two people. Saturday works for everyone, but the picnic idea is
 | :---: | :---: |
 | [![Jamie’s sample dashboard with an upcoming picnic and two free friends](docs/assets/screenshots/dashboard.webp)](docs/assets/screenshots/dashboard.webp) | [![Weekly availability with three friends selected and a suggested evening window](docs/assets/screenshots/calendar.webp)](docs/assets/screenshots/calendar.webp) |
 
+**Inbox.** Open a friend or Circle to send messages, reply with a Limy sticker, react, or find a pinned update. Unread counts follow your account across devices.
+
 **Availability, Friends & Circles.** Mark a weekly routine, override a specific date and compare schedules across time zones. Save a regular group as a Circle. For an impromptu meetup, set a temporary **Free Now** status or send a **Drop-In** invitation.
 
 **Discover & Ask Limy.** Browse 522 ideas across 20 categories. Filter by group size, budget, mood and time. Ask Limy turns a phrase into editable filters using local rules. An experimental browser model can help interpret requests on supported devices with an existing model and your consent.
@@ -97,7 +99,7 @@ Open the address printed by Vite. Append `/app?demo=1` for Jamie and the sample 
 | --- | --- |
 | Guest “Find a time” | The link fragment contains a snapshot of names and hours. Anyone who gets the link can read it. Subsequent edits stay with each copy. |
 | Sample crew and local profiles | Separate localStorage records. Tabs on the same origin can see changes. Anyone using that browser can switch profiles. Local room links and QR codes do not sync devices. |
-| Cloud accounts | Supabase email and password sign-in, private PostgreSQL records and account-scoped Realtime updates. See [verified features and limits](PROJECT_STATUS.md). |
+| Cloud accounts | Supabase Auth, private PostgreSQL records and account-scoped Realtime updates. See [verified features and limits](PROJECT_STATUS.md). |
 | Cloud Quick rooms | Account hosts share an expiring invitation. Guests can use a scoped room session without registering. Host updates use Realtime and guest pages check every ten seconds while visible. |
 
 For optional services, copy [.env.example](.env.example) to `.env.local` and follow [account setup](BACKEND.md) or [forecast setup](WEATHER.md). Offline daylight estimates work without a weather service.

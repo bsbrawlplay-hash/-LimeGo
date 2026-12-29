@@ -31,6 +31,103 @@ import { BudgetSummary, CoinBurst } from './FinanceUI'
 import { Savings } from './SavingsCard'
 import './finance.css'
 
+type Entry = {
+  seq: number
+  actor: string | null
+  happened: string
+  kind: string
+  label: string
+  currency: string
+  previous: number | null
+  amount: number | null
+  subject: string | null
+  recipient: string | null
+}
+function FinanceHistory({ session: s }: { session: Session }) {
+  const [active, toggle] = useState(false),
+    [entries, set] = useState<Entry[]>([]),
+    [more, older] = useState(false)
+  const [busy, wait] = useState(false),
+    [issue, fail] = useState('')
+  const ticket = useRef(0)
+  const { event: e, name } = s
+  const revision = JSON.stringify([e.budget, e.expenses, e.savings, e.settlements])
+  async function load(prior?: number) {
+    const current = ++ticket.current
+    wait(true)
+    fail('')
+    try {
+      const { client } = await import('../data/cloud')
+      const { data, error } = await client().rpc('fw_finance_log', { event_id: e.id, prior })
+      if (current !== ticket.current) return
+      if (error) throw Error()
+      set((rows) => (prior ? [...rows, ...data] : data))
+      older(data.length === 25)
+    } catch {
+      if (current === ticket.current) {
+        set([])
+        older(false)
+        fail('Could not load this history. Check your connection and access.')
+      }
+    } finally {
+      if (current === ticket.current) wait(false)
+    }
+  }
+  useEffect(() => {
+    if (active) void load()
+    return () => {
+      ticket.current++
+    }
+  }, [active, revision, e.id])
+  return (
+    <details className="ev-panel" onToggle={(event) => toggle(event.currentTarget.open)}>
+      <summary style={{ cursor: 'pointer', fontWeight: 800 }}>Financial history</summary>
+      {active && (
+        <>
+          <small>Recorded in LimeGo. No funds are transferred.</small>
+          {entries.map((row) => (
+            <div className="ev-cost" key={row.seq}>
+              <small>
+                {row.actor ? name(row.actor) : 'Former member'} · {new Date(row.happened).toLocaleString()}
+              </small>
+              <div className="ev-line">
+                <strong>
+                  {row.kind} · {row.label}
+                </strong>
+                <b>
+                  {row.previous === null ? 'Added ' : money(row.previous, row.currency) + ' → '}
+                  {row.amount === null ? 'Removed' : money(row.amount, row.currency)}
+                </b>
+              </div>
+              {row.subject && (
+                <small>
+                  {name(row.subject)}
+                  {row.recipient ? ' → ' + name(row.recipient) : ''}
+                </small>
+              )}
+            </div>
+          ))}
+          {busy ? (
+            <p role="status">Loading history…</p>
+          ) : issue ? (
+            <p role="alert">
+              {issue}{' '}
+              <button className="ev-link" onClick={() => void load()}>
+                Retry
+              </button>
+            </p>
+          ) : more ? (
+            <button className="ev-link" onClick={() => void load(entries.at(-1)?.seq)}>
+              Earlier changes
+            </button>
+          ) : (
+            !entries.length && <p>No financial changes recorded yet.</p>
+          )}
+        </>
+      )}
+    </details>
+  )
+}
 const labels: Record<Split, string> = { equal: 'Equal', custom: 'Amounts', percentage: 'Percentages' }
 export function Expenses({ session: s }: { session: Session }) {
   const { event: e, host, viewer, name, onChange, cancelled } = s
@@ -155,13 +252,7 @@ export function Expenses({ session: s }: { session: Session }) {
                       className="ev-link"
                       onClick={() =>
                         s.confirm(
-                          'Record ' +
-                            format(t.amount) +
-                            ' from ' +
-                            name(t.from) +
-                            ' to ' +
-                            name(t.to) +
-                            '?',
+                          'Record ' + format(t.amount) + ' from ' + name(t.from) + ' to ' + name(t.to) + '?',
                           'Record transfer',
                           () => onChange({ ...e, settlements: [...e.settlements, t] }),
                         )
@@ -221,6 +312,7 @@ export function Expenses({ session: s }: { session: Session }) {
           )}
         </article>
       </div>
+      {s.mode === 'cloud' && <FinanceHistory session={s} />}
       {edit !== undefined && !cancelled && (
         <EditExpense session={s} expense={edit} close={() => setEdit(undefined)} />
       )}
@@ -244,8 +336,7 @@ function Budget({ session: s, close }: { session: Session; close: () => void }) 
             const raw = String(new FormData(ev.currentTarget).get('amount') ?? '').trim()
             const value = raw ? parseAmount(raw, currency) : 0
             const budget = unit === 'total' ? value : value * e.participants.length
-            if (!Number.isSafeInteger(budget) || budget > 1e12)
-              throw Error('The total budget is too large.')
+            if (!Number.isSafeInteger(budget) || budget > 1e12) throw Error('The total budget is too large.')
             s.onChange({ ...e, currency, budget, budgetSet: raw !== '' })
             close()
           } catch (err) {
@@ -422,12 +513,7 @@ function EditExpense({
         </label>
         <div className="ev-row">
           {(Object.keys(labels) as Split[]).map((key) => (
-            <Choice
-              key={key}
-              value={labels[key]}
-              selected={key === method}
-              onClick={() => setMethod(key)}
-            />
+            <Choice key={key} value={labels[key]} selected={key === method} onClick={() => setMethod(key)} />
           ))}
         </div>
         <fieldset>

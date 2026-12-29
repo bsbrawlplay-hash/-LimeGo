@@ -230,7 +230,8 @@ export function Auth({ onLocal, onGuest }: { onLocal: () => void; onGuest: () =>
           )}
           {(signup || screen === 'forgot') && (
             <small>
-              Public email delivery is pending setup. Guests can join an invited room without email.
+              {providers.github ? 'Use GitHub to join without a confirmation email. ' : ''}Public email
+              delivery is pending setup. Guests can join an invited room without email.
             </small>
           )}
           <button disabled={busy} onClick={() => switchTo(screen === 'login' ? 'signup' : 'login')}>

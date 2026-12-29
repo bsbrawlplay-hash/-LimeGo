@@ -44,7 +44,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('http://127.0.0.1:54321/**', async (route) => {
-    if (route.request().url().includes('/auth/v1/otp')) {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/auth/v1/settings') {
+      await route.fulfill({ json: { external: { github: true, google: false } } })
+    } else if (url.pathname === '/auth/v1/authorize') {
+      await route.fulfill({ contentType: 'text/plain', body: 'Mock provider' })
+    } else if (route.request().url().includes('/auth/v1/otp')) {
       assert.ok(!route.request().url().includes('invite'))
       assert.ok(!route.request().url().includes('round'))
       body = route.request().postDataJSON()
@@ -79,6 +84,21 @@ try {
   await page.goto(origin + 'room/' + crypto.randomUUID() + '?invite=' + crypto.randomUUID() + '&cloud=1')
   const form = page.locator('.fw-auth')
   await form.waitFor({ timeout: 45000 })
+  const inviteUrl = page.url()
+  const github = page.getByRole('button', { name: 'Continue with GitHub' })
+  await github.waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Continue with Google' }).count(), 0)
+  const request = page.waitForRequest((r) => new URL(r.url()).pathname === '/auth/v1/authorize')
+  await github.click()
+  const authorize = new URL((await request).url())
+  assert.equal(authorize.searchParams.get('provider'), 'github')
+  assert.equal(authorize.searchParams.get('redirect_to'), origin + 'app?cloud=1')
+  assert.equal(authorize.searchParams.get('code_challenge_method')?.toLowerCase(), 's256')
+  assert.ok(authorize.searchParams.get('code_challenge'))
+  assert.ok(!authorize.href.includes('invite'))
+  await page.goto(inviteUrl)
+  await form.waitFor()
+  console.log('PASS mocked provider visibility, GitHub PKCE and invitation isolation')
   await page.getByLabel('Email address').fill('dev@example.invalid')
   await page.getByRole('button', { name: 'Email a sign-in link' }).click()
   await page.getByText(/Check your inbox/).waitFor({ timeout: 7000 })
@@ -125,9 +145,7 @@ try {
   )
   console.log('PASS mocked shared voting, submit, wait for everyone, aggregate results and host plan')
   assert.deepEqual(errors, [])
-  console.log(
-    'PASS sign-in dialog, room destination, mocked PKCE email, restored round and local navigation',
-  )
+  console.log('PASS sign-in dialog, room destination, mocked PKCE email, restored round and local navigation')
 } catch (error) {
   console.error(error, errors)
   process.exitCode = 1

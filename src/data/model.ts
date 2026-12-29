@@ -105,6 +105,8 @@ export type Wheel = {
 }
 export type Workspace = {
   revision?: number
+  rewards?: string[]
+  threads?: { target: string; circle: boolean; last: string; unread: number }[]
   alerts?: { id: string; kind: string; path: string; opened: boolean; at: string }[]
   wheels?: Wheel[]
   version: 2

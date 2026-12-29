@@ -1,0 +1,121 @@
+.lg-contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.lg-contact,
+.lg-pinned {
+  border-radius: 19px;
+  background: #f5f4e9;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.lg-contact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lg-contact:hover {
+  background: #e3f7bb;
+}
+.lg-contact small {
+  display: block;
+}
+.lg-contact strong {
+  margin-left: auto;
+  border-radius: 20px;
+  background: var(--lime);
+  padding: 6px 10px;
+}
+.lg-thread {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lg-thread svg {
+  vertical-align: middle;
+}
+.lg-pinned summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+.lg-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  overflow-y: auto;
+  max-height: clamp(260px, 46vh, 620px);
+  min-height: 135px;
+  padding: 14px 4px;
+}
+.lg-note {
+  max-width: 90%;
+  border-radius: 22px 22px 22px 5px;
+  background: #f1f0e7;
+  padding: 13px 16px;
+}
+.lg-note.mine {
+  align-self: flex-end;
+  background: #e6ffbc;
+  border-radius: 22px 22px 5px 22px;
+}
+.lg-thread .lg-note p {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+.lg-note blockquote {
+  border-left: 3px solid #246349;
+  padding-left: 10px;
+  margin: 8px 0;
+  font-size: 14px;
+}
+.lg-note-actions {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.lg-note-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.lg-note-actions button:hover,
+.lg-note-actions button[aria-pressed='true'],
+.lg-note-actions button[aria-expanded='true'] {
+  background: white;
+  box-shadow: 0 0 0 1px #153c2e4d;
+}
+.lg-note-actions button > svg:not([role='img']) {
+  width: 18px;
+  height: 18px;
+}
+.lg-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 9px;
+}
+.lg-compose input {
+  min-width: 0;
+}
+@media (max-width: 560px) {
+  .lg-note {
+    max-width: 99%;
+    padding: 10px;
+  }
+  .lg-compose .ap-btn {
+    padding-inline: 14px;
+  }
+  .lg-compose .ap-btn svg {
+    display: none;
+  }
+  .lg-note-actions button {
+    min-height: 38px;
+  }
+}

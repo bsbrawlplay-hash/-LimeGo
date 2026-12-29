@@ -1,6 +1,6 @@
 import type { Workspace } from './model.ts'
 
-type Kind = Exclude<keyof Workspace, 'version' | 'revision' | 'alerts' | 'wheels'>
+type Kind = Exclude<keyof Workspace, 'version' | 'revision' | 'alerts' | 'wheels' | 'threads' | 'rewards'>
 type Entry = Workspace[Kind][number]
 type Change = { kind: Kind; before?: Entry; after?: Entry }
 const key = (row: Entry) => ('id' in row ? row.id : row.from + '/' + row.to)

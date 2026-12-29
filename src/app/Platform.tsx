@@ -33,7 +33,6 @@ import { Ideas, collect } from './Ideas'
 import { AccountAccess, cloudReady } from './access'
 import './platform.css'
 import './limego.css'
-const Messages = lazy(() => import('./Messages'))
 const GuestAccess = lazy(() => import('../rooms/GuestAccess').then((m) => ({ default: m.GuestAccess })))
 const EventPage = lazy(() => import('../events/EventPage').then((m) => ({ default: m.EventPage })))
 const Passport = lazy(() => import('../memories/index').then((m) => ({ default: m.Passport })))
@@ -97,12 +96,7 @@ function Page() {
     case '/app/plans':
       return <Plans />
     case '/app/inbox':
-      return (
-        <>
-          {mode === 'cloud' && <Messages key={location.search} />}
-          <Plans inbox />
-        </>
-      )
+      return <Plans inbox />
     case '/app/bucket-list':
       return <BucketPage />
     case '/app/passport':
@@ -184,7 +178,8 @@ function Shell({ add }: { add: () => void }) {
   const sidebar = useRef<HTMLElement>(null)
   const count = me.privacy.notifications
     ? db.alerts
-      ? db.alerts.filter((n) => !n.opened).length
+      ? db.alerts.filter((n) => !n.opened && !n.path.startsWith('/app/inbox?')).length +
+        (db.threads?.reduce((sum, t) => sum + t.unread, 0) ?? 0)
       : db.events.reduce(
           (n, e) =>
             n +

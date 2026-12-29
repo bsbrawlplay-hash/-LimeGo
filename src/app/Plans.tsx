@@ -1,5 +1,5 @@
+import { lazy, useState } from 'react'
 import { Glide } from '../components/Glide'
-import { useState } from 'react'
 import { ArrowUpRightIcon } from '@phosphor-icons/react'
 import { Avatar } from '../components/Avatar'
 import { canAccess, countdown, rsvpTo, unreadCount, type PlanEvent } from '../events/domain'
@@ -38,8 +38,9 @@ export function PlanRow({ event: e, chat = false }: { event: PlanEvent; chat?: b
     </Route>
   )
 }
+const Messages = lazy(() => import('./Messages'))
 export function Plans({ inbox = false }: { inbox?: boolean }) {
-  const { db, me, update } = useApp(),
+  const { db, me, update, mode } = useApp(),
     now = useTime()
   const mine = db.events.filter((e) => canAccess(e, me.id)).sort((a, b) => a.start - b.start)
   const waiting = mine.filter(
@@ -60,6 +61,7 @@ export function Plans({ inbox = false }: { inbox?: boolean }) {
       </Heading>
       {inbox ? (
         <>
+          {mode === 'cloud' && <Messages key={location.search} />}
           <div className="ap-columns">
             <Panel>
               <h2>Invitations</h2>

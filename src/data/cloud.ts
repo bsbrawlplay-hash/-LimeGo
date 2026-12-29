@@ -32,6 +32,10 @@ function allowedDestination(path: string) {
   return (
     /^\/(room|event)\/[^/]+$/.test(path) ||
     path === '/app/rooms' ||
+    path === '/app/roulette' ||
+    path === '/app/inbox' ||
+    path === '/app/discover' ||
+    path === '/app/bucket-list' ||
     path === '/app/friends' ||
     path === '/app/vibe-match'
   )
@@ -42,7 +46,7 @@ function rememberDestination() {
   if (!allowedDestination(routePath(url))) return
   const target = new URL(at(routePath(url)), url.origin)
   target.searchParams.set('cloud', '1')
-  for (const key of ['invite', 'user', 'tab', 'round']) {
+  for (const key of ['invite', 'user', 'tab', 'round', 'friend', 'circle', 'wheel', 'activity', 'list']) {
     const value = url.searchParams.get(key)
     if (value) target.searchParams.set(key, value)
   }
@@ -201,9 +205,18 @@ export async function connect(): Promise<{ adapter: Adapter; id: string }> {
   if (error || !data.user) throw Error('Sign in to continue.')
   if (new URLSearchParams(location.search).has('reset')) throw Error('Sign in to continue.')
   const id = data.user.id
-  const { display_name, username } = data.user.user_metadata ?? {}
-  profileHints.name = typeof display_name === 'string' ? display_name.slice(0, 35) : ''
-  profileHints.username = typeof username === 'string' ? username.slice(0, 22) : ''
+  const { display_name, username, user_name, preferred_username } = data.user.user_metadata ?? {}
+  // A suggested public handle is editable. Never use the provider email as a fallback.
+  const handle = username ?? user_name ?? preferred_username
+  profileHints.name =
+    typeof display_name === 'string' && !display_name.includes('@') ? display_name.slice(0, 35) : ''
+  profileHints.username =
+    typeof handle === 'string' && !handle.includes('@')
+      ? handle
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, '')
+          .slice(0, 22)
+      : ''
   sessionStorage.setItem('fw.mode', 'cloud')
   resume()
 

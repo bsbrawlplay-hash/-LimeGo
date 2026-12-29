@@ -43,6 +43,8 @@ async function check() {
   }
   const cards = (await db.query('select id from fw.vibe_catalog')).rows.map((r) => r.id).sort()
   assert.deepEqual(cards, activities.map((o) => o.id).sort())
+  const financeLog = async (id, prior = null) =>
+    (await first('select public.fw_finance_log($1,$2) as rows', [id, prior])).rows
   const social = async (op, args) =>
     (await first('select public.fw_social($1,$2) as data', [op, JSON.stringify(args)])).data
   const rounds = async () => (await first('select public.fw_vibe_list() list')).list
@@ -287,6 +289,30 @@ async function check() {
   await as(b)
   console.log('PASS shared goals, attribution, authorization and first-completion history')
 
+  const changes = await financeLog(history.id)
+  assert.ok(changes.some((x) => x.kind === 'Expense' && x.amount === 1000 && x.actor === a))
+  assert.ok(changes.some((x) => x.kind === 'Settlement' && x.amount === 500 && x.actor === b))
+  assert.ok(
+    changes.some(
+      (x) => x.kind === 'Contribution' && x.previous === 2000 && x.amount === null && x.actor === b,
+    ),
+  )
+  assert.deepEqual(await financeLog(history.id, changes.at(-1).seq), [])
+  const earned = (await read()).rewards
+  assert.equal(earned.filter((t) => t === 'First Adventure').length, 1)
+  assert.ok(earned.includes('First Group Plan'))
+  await delta(b, (_, p) => {
+    p.accessory = 'Camera'
+  })
+  await denied(
+    delta(b, (_, p) => {
+      p.accessory = 'Crown'
+    }),
+  )
+  await as(c)
+  await denied(financeLog(history.id))
+  assert.deepEqual((await read()).rewards, [])
+  console.log('PASS scoped finance history, irreversible milestones and earned accessories')
   const circle = {
     id: uuid(),
     owner: a,
@@ -319,15 +345,45 @@ async function check() {
   const channel = { circle: true, target: circle.id }
   const send = { ...channel, id: mid, body: 'Meet at noon' }
   await social('send', send)
-  await denied(social('send', send), '23505')
+  await social('send', send)
+  await denied(social('send', { ...send, body: 'Conflicting retry' }), '23505')
   await social('edit', { ...send, body: 'Lunch?' })
   await as(a)
   assert.equal((await social('history', channel))[0].body, 'Lunch?')
   await denied(social('remove', send))
+  assert.equal((await read()).threads.find((x) => x.target === circle.id).unread, 1)
+  await social('pin', { ...channel, id: mid, pinned: true })
+  await social('react', { ...channel, id: mid, emoji: '❤️' })
+  await denied(social('react', { ...channel, id: mid, emoji: 'invalid' }))
+  const answer = { ...channel, id: uuid(), reply: mid, sticker: 'Dance', body: 'Let’s go' }
+  await social('send', answer)
+  const page = await social('page', channel)
+  assert.equal(page.items.length, 2)
+  assert.equal(page.pins[0].id, mid)
+  assert.equal(page.items[1].reply.body, 'Lunch?')
+  assert.equal(page.items[1].sticker, 'Dance')
+  assert.deepEqual(page.items[0].reactions, [{ emoji: '❤️', mine: true }])
+  assert.equal(
+    (await social('page', { ...channel, before: page.items[1].sent, beforeId: page.items[1].id })).items
+      .length,
+    1,
+  )
+  await denied(social('send', { ...answer, id: uuid(), target: b, circle: false }))
+  await denied(social('edit', answer))
+  await as(c)
+  await denied(social('react', { ...channel, id: mid, emoji: '👏' }))
+  await denied(social('page', channel))
+  await as(b)
+  await denied(social('pin', { ...channel, id: answer.id, pinned: true }))
+  await as(a)
+  await social('remove', answer)
   const alert = (await read()).alerts.find((n) => n.kind === 'Circle message')
   assert.ok(alert && !alert.opened)
   await social('read', { id: alert.id })
   assert.ok((await read()).alerts.find((n) => n.id === alert.id).opened)
+  await social('seen', { ...channel, id: mid })
+  assert.equal((await read()).threads.find((x) => x.target === circle.id).unread, 0)
+  console.log('PASS chat pagination, retries, sticker, scoped replies, reactions, pins and unread counts')
   await social('send', { target: b, id: uuid(), body: 'Bring snacks' })
   const wheelId = await social('wheel', { people: [a, b], deck: cards.slice(0, 4) })
   await social('spin', { id: wheelId, turn: 0 })
@@ -427,6 +483,48 @@ async function check() {
   }
   await as(a)
   await save('rooms', undefined, room)
+  // A scoped guest is not an auth user. No account or profile read is
+  // necessary for the invitation, the ballot, or reconnection.
+  const asVisitor = async () => {
+    await as('')
+    await db.exec('set role anon')
+  }
+  const visit = async (rid, token = null, credential = null, ballot = null) =>
+    (
+      await first('select public.fw_guest($1,$2,$3,$4) as data', [
+        rid,
+        token,
+        credential,
+        ballot === null ? null : JSON.stringify(ballot),
+      ])
+    ).data
+  const anonymous = { name: 'Guest', avatar: 2 }
+  await asVisitor()
+  await denied(visit(room.id, uuid(), null, anonymous))
+  await denied(visit(room.id, room.token, null, { ...anonymous, avatar: 18 }))
+  const session = await visit(room.id, room.token, null, anonymous)
+  assert.ok(session.credential && session.room.members.length === 2)
+  assert.equal(session.room.token, undefined)
+  assert.equal(session.profiles, undefined)
+  await denied(visit(uuid(), null, session.credential))
+  await denied(read())
+  await denied(social('page', { target: a }))
+  await denied(financeLog(history.id))
+  await new Promise((resolve) => setTimeout(resolve, 130))
+  await visit(room.id, null, session.credential, { vote: 'tea', hours: [later] })
+  const guestRoom = (await visit(room.id, null, session.credential)).room
+  assert.deepEqual(guestRoom.members[1].hours, [later])
+  assert.equal(guestRoom.members[1].vote, 'tea')
+  await as(a)
+  const joinedByGuest = (await read()).rooms[0]
+  assert.deepEqual(joinedByGuest.members, guestRoom.members)
+  const oldToken = room.token
+  room.token = uuid()
+  await save('rooms', joinedByGuest, room)
+  await asVisitor()
+  await denied(visit(room.id, null, session.credential))
+  await denied(visit(room.id, oldToken, null, anonymous))
+  console.log('PASS anonymous room ballot, reconnect, host removal, token rotation and account isolation')
   const ticket = [room.id, room.token]
   await as(c)
   assert.deepEqual((await read()).rooms, [])
@@ -521,6 +619,7 @@ async function check() {
   assert.deepEqual(await rounds(), [final])
   await as(a)
   assert.deepEqual(await rounds(), [final])
+  assert.equal((await read()).rewards.filter((x) => x === 'First Vibe Match').length, 1)
   await denied(closeSession(round))
   await as(c)
   assert.deepEqual(await rounds(), [])
